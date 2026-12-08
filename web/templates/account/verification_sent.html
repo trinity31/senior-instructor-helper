@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<p class="eyebrow">CHECK YOUR INBOX</p><h1>이메일을 확인해 주세요</h1><p>입력한 주소로 안내 가능한 계정이라면 확인 메일이 발송됩니다. 메일의 링크를 열고 확인 버튼을 눌러 주세요.</p><p>스팸함도 확인해 주세요. 메일이 오지 않았다면 잠시 기다린 후 이메일과 비밀번호로 다시 로그인하면 확인 메일을 다시 받을 수 있습니다. 재발송 횟수에는 제한이 있습니다.</p><a class="button" href="{% url 'account_login' %}">로그인 · 확인 메일 다시 받기</a>{% endblock %}

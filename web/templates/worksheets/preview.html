@@ -1,0 +1,44 @@
+{% extends base_template|default:'base.html' %}{% load l10n %}
+{% block title %}{{ snapshot.title }} · 그림 실습지{% endblock %}
+{% block main_class %}worksheet-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% url 'worksheet_css' %}"><script src="{% url 'worksheet_js' %}" defer></script>{% endblock %}
+{% block content %}
+{% if not is_shared %}
+<div class="worksheet-screen-only">
+<a class="back-link" href="{% url 'worksheet_edit' worksheet.pk %}"><span aria-hidden="true">←</span> 편집으로 돌아가기</a>
+<p class="eyebrow">{% if approval %}APPROVED WORKSHEET{% else %}WORKSHEET PREVIEW{% endif %}</p>
+<div class="form-links"><a class="list-return" href="{% url 'worksheets' %}"><span aria-hidden="true">←</span> 실습지 목록</a></div>
+{% if approval %}<p class="approval-summary"><strong>최종 승인 완료 · 확정본 v{{ approval.version }}</strong><br>{{ approval.approved_at|date:'Y-m-d H:i' }} · 한국 표준시<br>이미지·표시 위치·설명을 함께 보존했습니다. 이후 편집해도 이 확정본은 바뀌지 않습니다.</p>{% if not approval.archived %}<p class="errorlist" role="alert">확정본은 DB에 보존됐지만 폴더 복사본 저장에 실패했습니다.</p>{% endif %}{% else %}<p class="notice">그림과 표시 위치, 설명을 함께 검토하세요. 편집기에서 저장한 내용만 표시됩니다.</p>{% endif %}
+{% if sharing_available %}{% include 'worksheets/sharing.html' %}{% endif %}
+
+{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+<button type="button" class="secondary" data-print>인쇄</button>
+</div>
+{% endif %}
+<h1 class="worksheet-document-title">{{ snapshot.title }}</h1>
+<nav id="worksheet-viewer-controls" class="worksheet-viewer-controls worksheet-screen-only" aria-label="실습지 단계 이동" hidden>
+<button id="worksheet-step-prev" type="button" class="secondary" aria-controls="worksheet-document">← 이전</button>
+<strong id="worksheet-step-position" role="status" aria-live="polite"></strong>
+<button id="worksheet-step-next" type="button" class="secondary" aria-controls="worksheet-document">다음 →</button>
+<label>바로 이동<select id="worksheet-step-jump" aria-controls="worksheet-document"></select></label>
+<button id="worksheet-view-all" type="button" class="secondary" aria-pressed="false" aria-controls="worksheet-document">전체 보기</button>
+<button id="worksheet-lecture-start" type="button" aria-pressed="false">강의 시작</button>
+<label id="worksheet-font-control" hidden>글씨 크기<input id="worksheet-font-scale" type="range" min="80" max="160" step="10" value="100"><output id="worksheet-font-value">100%</output></label>
+<button id="worksheet-target-zoom" type="button" class="secondary" aria-pressed="false" hidden>누를 곳 확대</button>
+<span id="worksheet-lecture-notice" role="status" hidden></span>
+</nav>
+<div id="worksheet-document" class="worksheet-document" tabindex="0" role="region" aria-label="실습지 단계 보기">
+{% for step in steps %}
+<section class="worksheet-page-step">
+<div class="preview-image image-stage"><img src="{{ step.image_url }}" width="{{ step.width|unlocalize }}" height="{{ step.height|unlocalize }}" alt="{{ step.heading|default:'실제 화면 캡처' }}">
+{% if step.marker %}{% localize off %}<svg class="marker-layer" viewBox="0 0 {{ step.width }} {{ step.height }}" aria-hidden="true"><circle cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"></circle><circle cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></circle></svg>{% endlocalize %}{% endif %}
+</div>
+<div class="worksheet-step-text"><h2>{{ forloop.counter }}. {{ step.heading|default:'단계 제목을 입력해 주세요' }}</h2>{% if step.caption %}<p class="large-caption supporting-caption">{{ step.caption }}</p>{% endif %}<figure class="worksheet-zoom" hidden><figcaption>누를 곳 확대</figcaption></figure></div>
+</section>
+{% empty %}<p>아직 이미지가 없습니다. 편집 화면에서 스크린샷을 올려 주세요.</p>{% endfor %}
+</div>
+{% if not is_shared %}<div class="worksheet-screen-only">
+{% if not approval %}{% if approval_token %}<form method="post" action="{% url 'worksheet_approve' worksheet.pk %}">{% csrf_token %}<input type="hidden" name="approval_token" value="{{ approval_token }}"><p>모든 단계의 실제 화면과 설명을 확인했습니다. 이 버전을 확정본으로 보존합니다.</p><button type="submit">실습지 최종 승인</button></form>{% else %}<p class="notice">각 단계의 큰 글씨 행동을 입력·저장하면 최종 승인할 수 있습니다. 부연 설명은 선택입니다.</p>{% endif %}{% endif %}
+{% if approvals %}<h2>보존된 확정본</h2><ul class="resource-list compact">{% for item in approvals %}<li><a class="resource-row" href="{% url 'worksheet_approved' worksheet.pk item.pk %}"><span class="resource-summary"><span class="resource-title">확정본 v{{ item.version }}</span><time class="resource-date" datetime="{{ item.approved_at|date:'c' }}">{{ item.approved_at|date:'Y-m-d H:i' }}</time></span><span class="resource-chevron" aria-hidden="true">&gt;</span></a></li>{% endfor %}</ul>{% endif %}
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}강의 준비 · 시니어 강사{% endblock %}
+{% block main_class %}list-page{% endblock %}
+{% block content %}
+<section id="saved-preparations" aria-labelledby="saved-preparations-title">
+<h1 id="saved-preparations-title">보존된 준비 대화</h1>
+{% if preparations %}<ul class="preparation-list" aria-label="보존된 준비 대화">
+{% for item in preparations %}<li><a class="resource-row" href="{% url 'member_preparation' item.pk %}"><span class="resource-summary"><span class="resource-title">{{ item.title }}</span><time class="resource-date" datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:'Y-m-d H:i' }}</time></span><span class="preparation-chevron" aria-hidden="true">&gt;</span></a></li>{% endfor %}
+</ul>{% else %}<p class="empty-state">아직 준비 대화가 없습니다.</p>{% endif %}
+</section>
+<div class="list-page-action"><a id="new-lesson-link" class="button" href="{% url 'member_preparation_new' %}">다음 강의 준비</a></div>
+{% endblock %}

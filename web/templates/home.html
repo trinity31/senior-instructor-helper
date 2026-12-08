@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block brand_tagline %}{% endblock %}
+{% block account_notice %}{% endblock %}
+{% block footer_note %}{% endblock %}
+{% block main_class %}account-page{% endblock %}
+{% block content %}
+<h1>로그인되었습니다</h1>
+<dl><dt>이메일</dt><dd>{{ user.email }}</dd></dl>
+<div class="account-actions">
+<a class="button" href="{% url 'member_preparations' %}">강의 준비 시작</a>
+<a class="button secondary" href="{% url 'member_key' %}">내 API 키 설정</a>
+<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit" class="secondary">안전하게 로그아웃</button></form>
+</div>
+{% endblock %}

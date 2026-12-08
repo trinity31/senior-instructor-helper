@@ -1,0 +1,80 @@
+/* Conversation-only presentation. Authentication and scheduling screens retain their layout. */
+main.conversation-page{max-width:1040px}
+.approval-summary{padding:18px 20px;background:var(--selected);border:1px solid var(--line);border-radius:12px;margin:20px 0;line-height:1.7}
+.approval-summary>a{margin-left:14px;font-size:15px}
+.approval-summary p{font-size:15px;margin:8px 0 0}
+.approval-badge{margin:0;font-size:14px;font-weight:700;color:var(--green)}
+.approval-form{border:1px solid var(--line);background:var(--surface);padding:16px 18px;border-radius:12px}
+.approval-form p{font-size:14px;line-height:1.7;margin:0 0 12px;color:var(--muted)}
+.approval-form>button{width:auto;margin:0;min-height:48px;padding:10px 22px;font-size:16px}
+.approved-material{margin:26px 0 16px}
+.approval-history{margin:24px 0 0;font-size:15px}
+.approval-history summary{cursor:pointer;font-weight:700}
+.conversation-page>.card{padding:0}
+.conversation-page h1{font-size:30px;overflow-wrap:anywhere}
+#preparation-turns{margin-top:32px;min-width:0}
+.conversation-page .conversation-turn{display:flex;flex-direction:column;gap:22px;border:0;padding:0;margin:0 0 32px;min-width:0}
+.chat-message{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
+.chat-message--user{align-self:flex-end;max-width:78%;min-width:160px}
+.chat-message--assistant{align-self:flex-start;width:100%}
+.message-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted);line-height:1.5}
+.chat-message--user .message-label{justify-content:flex-end}
+.assistant-badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:var(--selected);color:var(--green);font-size:11px;font-weight:800;flex-shrink:0}
+.message-bubble{min-width:0;margin:0;padding:20px 24px;background:var(--surface);border:0;border-radius:4px 14px 14px 14px;box-shadow:none;font-size:17px;line-height:1.85;overflow-wrap:anywhere;word-break:normal}
+.chat-message--user .message-bubble{background:var(--green);color:#fff;border-color:var(--green);border-radius:14px 4px 14px 14px;padding:16px 22px}
+.message-meta{margin:0 4px;color:var(--muted);font-size:14px;line-height:1.7}
+.markdown-content>:first-child{margin-top:0}
+.markdown-content>:last-child{margin-bottom:0}
+.markdown-content p{margin:0 0 1em}
+.markdown-content h1,.markdown-content h2,.markdown-content h3,.markdown-content h4,.markdown-content h5,.markdown-content h6{color:inherit;line-height:1.5;letter-spacing:-.03em;margin:1.4em 0 .65em;font-weight:750}
+.markdown-content h1{font-size:1.5em}
+.markdown-content h2{font-size:1.3em;padding-bottom:.45em;border-bottom:1px solid var(--line)}
+.markdown-content h3{font-size:1.12em}
+.markdown-content h4,.markdown-content h5,.markdown-content h6{font-size:1em}
+.markdown-content strong{font-weight:750}
+.markdown-content ul,.markdown-content ol{padding-left:1.5em;margin:.65em 0 1em}
+.markdown-content li{padding-left:.15em;margin:.35em 0}
+.markdown-content li>p{margin:.3em 0}
+.markdown-content blockquote{margin:1em 0;border-left:3px solid #b9c9ee;padding:10px 16px;background:var(--surface);border-radius:0 6px 6px 0}
+.markdown-content blockquote>:last-child{margin-bottom:0}
+.markdown-content code{font: .88em/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--selected);border-radius:4px;padding:.15em .35em;overflow-wrap:anywhere}
+.markdown-content pre{max-width:100%;overflow-x:auto;white-space:pre;overflow-wrap:normal;margin:1em 0;padding:18px 20px;background:#1f2024;color:#fff;border-radius:10px;font-size:15px;line-height:1.7;tab-size:4}
+.markdown-content pre code{padding:0;background:none;color:inherit;font:inherit;white-space:inherit;overflow-wrap:normal}
+.markdown-content hr{border:0;border-top:1px solid var(--line);margin:1.5em 0}
+.markdown-content a{color:var(--green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.markdown-table{max-width:100%;overflow-x:auto;margin:1em 0;border:1px solid var(--line);border-radius:8px;-webkit-overflow-scrolling:touch}
+.markdown-table table{border-collapse:collapse;width:100%;font-size:.92em;line-height:1.65}
+.markdown-table th,.markdown-table td{padding:11px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;vertical-align:top;min-width:100px}
+.markdown-table th{background:var(--surface);font-weight:700}
+.markdown-table tr:last-child td{border-bottom:0}
+.markdown-table th:last-child,.markdown-table td:last-child{border-right:0}
+.chat-message--user a{color:#fff}
+.chat-message--user code{background:#ffffff24;color:#fff}
+.chat-message--user blockquote{background:#ffffff14;border-color:#c2d4fc}
+.chat-message--user th{background:#ffffff14}
+.chat-message--user pre{background:#1b4097}
+.pending-message{color:var(--muted);font-size:16px;box-shadow:none}
+.waiting-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:10px;vertical-align:middle}
+.conversation-page .chat-composer{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}
+.conversation-page .chat-input{min-height:110px;max-height:360px;background:var(--surface);border-radius:10px;line-height:1.75}
+.conversation-page .chat-composer>button{width:auto;min-width:170px;display:block;margin-left:auto;border-radius:10px}
+.learner-worksheet{font-size:24px;line-height:1.85;margin:28px 0;word-break:keep-all}
+.markdown-content .learner-worksheet>h2{font-size:28px;border-bottom:2px solid var(--line);padding-bottom:14px}
+.learner-step{padding:24px;border:2px solid var(--line);background:var(--surface);border-radius:14px;margin:24px 0;break-inside:avoid}
+.markdown-content .learner-step h3,.markdown-content .learner-step h4{font-size:26px;line-height:1.6;margin:0 0 14px;color:var(--ink)}
+.learner-step p{margin:0 0 12px}
+.learner-step p:last-child{margin-bottom:0}
+.chat-message--user .learner-step{background:#ffffff12;color:#fff}
+.chat-message--user .learner-step h3{color:#fff}
+@media(max-width:600px){
+ .learner-step{padding:18px 14px}
+ .conversation-page>.card{padding:0}
+ .conversation-page h1{font-size:25px}
+ .chat-message--user{max-width:90%}
+ .message-bubble{font-size:17px;padding:18px 16px;line-height:1.85}
+ .chat-message--user .message-bubble{padding:14px 16px}
+ .markdown-content h2{font-size:1.23em}
+ .markdown-content pre{font-size:14px;padding:14px}
+ .markdown-table th,.markdown-table td{padding:9px 11px}
+ .message-meta{font-size:14px}
+}

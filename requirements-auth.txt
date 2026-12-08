@@ -1,0 +1,11 @@
+Django==6.1.4
+django-allauth==65.23.0
+uvicorn==0.55.0
+python-dotenv==1.2.4
+httpx==0.29.0
+cryptography==51.0.1
+markdown-it-py==4.3.0
+mdurl==0.1.2
+nh3==0.3.8
+Pillow==13.0.0
+

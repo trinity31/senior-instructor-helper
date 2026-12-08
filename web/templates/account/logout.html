@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<h1>로그아웃하시겠어요?</h1><p>아래 버튼을 눌러 현재 기기의 로그인을 종료합니다.</p><form method="post">{% csrf_token %}<button type="submit">로그아웃</button></form><a class="button secondary action-cancel" href="/home/">내 계정으로 돌아가기</a>{% endblock %}

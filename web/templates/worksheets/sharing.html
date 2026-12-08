@@ -1,0 +1,14 @@
+<section class="worksheet-sharing" aria-label="확정본 공유">
+<h2>이 확정본 공유</h2>
+<p>링크를 받은 누구나 로그인 없이 이 확정본을 볼 수 있습니다. 스크린샷에 개인정보가 없는지 확인한 뒤 공유하세요. 초안·다른 확정본·강의 대화·API 키는 공유되지 않습니다.</p>
+{% if share_url %}
+<label for="worksheet-share-url">공유 URL</label><input id="worksheet-share-url" type="url" value="{{ share_url }}" readonly autocomplete="off">
+<button id="worksheet-share-copy" type="button" class="secondary">링크 복사</button>
+<p id="worksheet-share-status" role="status" aria-live="polite"></p>
+<form method="post" action="{% url 'worksheet_sharing' worksheet.pk approval.pk %}">{% csrf_token %}<input type="hidden" name="action" value="stop"><button type="submit" class="secondary">공유 중지</button></form>
+<p>중지하면 이 링크로 화면과 이미지를 새로 열 수 없습니다. 이미 열었거나 저장·캡처한 자료는 회수되지 않습니다. 다시 공유하면 새 링크가 만들어집니다.</p>
+{% else %}
+<p>현재 비공개입니다. 공유 링크를 만들기 전에는 다른 사람이 볼 수 없습니다.</p>
+<form method="post" action="{% url 'worksheet_sharing' worksheet.pk approval.pk %}">{% csrf_token %}<input type="hidden" name="action" value="create"><button type="submit">공유 링크 만들기</button></form>
+{% endif %}
+</section>

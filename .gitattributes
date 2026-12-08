@@ -1,0 +1,16 @@
+/data export-ignore
+/evidence export-ignore
+/.venv export-ignore
+/.browser-cache export-ignore
+/.browser-deps export-ignore
+/taste export-ignore
+/.hermes export-ignore
+/.env export-ignore
+/.env.* export-ignore
+/.env.example -export-ignore
+**/__pycache__ export-ignore
+*.pyc export-ignore
+*.sqlite3 export-ignore
+*.db export-ignore
+*.key export-ignore
+*.pem export-ignore

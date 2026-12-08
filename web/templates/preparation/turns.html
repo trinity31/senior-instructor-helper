@@ -1,0 +1,28 @@
+{% load chat_format %}
+{% if latest_approval %}<section class="approval-summary" aria-label="보존된 확정본"><strong>확정본 v{{ latest_approval.version }} 보존됨</strong><a href="{% url 'member_approved' preparation.pk latest_approval.pk %}">확정본 열기</a>{% if has_unapproved_changes %}<p>승인 이후의 요청과 답변은 새 초안입니다. 기존 확정본은 변경되지 않습니다.</p>{% endif %}</section>{% endif %}
+{% for turn in turns %}
+<article class="conversation-turn" aria-label="강의 준비 대화 한 차례">
+  <div class="chat-message chat-message--user">
+    <div class="message-label">나의 요청</div>
+    <div class="message-bubble markdown-content">
+      {% if selected_start and turn.request_id == preparation.creation_request_id %}<p>{{ preparation.lecture_context.topic }}{% if '강사용 강의안 초안만 작성' in turn.user_text %} 강의안 초안을 만들어 주세요.{% else %} 강의안과 학습자 실습지를 만들어 주세요.{% endif %}</p>{% else %}{{ turn.user_text|chat_markdown }}{% endif %}
+    </div>
+  </div>
+  {% if turn.assistant_text %}
+  <div class="chat-message chat-message--assistant">
+    <div class="message-label"><span class="assistant-badge" aria-hidden="true">AI</span>강의 준비 도우미</div>
+    <div class="message-bubble markdown-content">{{ turn.assistant_text|chat_markdown }}</div>
+    <p class="message-meta">본인 대화 기록에 보존됨 · {% if turn.archived %}사용자 폴더 복사본 저장됨{% else %}폴더 복사본 미저장{% endif %} · 내용 검토 필요</p>
+    {% if turn.final_approval %}<p class="approval-badge">최종 승인 완료 · <a href="{% url 'member_approved' preparation.pk turn.final_approval.pk %}">확정본 v{{ turn.final_approval.version }}</a></p>
+    {% elif turn.pk == approvable_turn_id %}
+    <form class="approval-form" method="post" action="{% url 'member_approve' preparation.pk %}">{% csrf_token %}<input type="hidden" name="approval_token" value="{{ approval_token }}"><p>이 답변 전체를 확정본으로 보존합니다. 강의안 내용을 먼저 확인해 주세요. 입력창의 미전송 내용은 승인에 포함되지 않습니다.</p><button type="submit">최종 승인</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if turn.error %}
+  <div class="chat-message chat-message--assistant"><div class="message-label">강의 준비 도우미</div><p class="message-bubble errorlist" role="alert">{{ turn.error }}</p></div>
+  {% elif turn.status == 'running' %}
+  <div class="chat-message chat-message--assistant"><div class="message-label"><span class="assistant-badge" aria-hidden="true">AI</span>강의 준비 도우미</div><p class="message-bubble pending-message" role="status"><span class="waiting-dot" aria-hidden="true"></span>응답을 준비하고 있습니다. 완료되면 이 화면에 자동으로 표시됩니다.</p></div>
+  {% endif %}
+</article>
+{% empty %}<p class="chat-empty">다음 강의에 필요한 내용을 편하게 이야기해 주세요.</p>{% endfor %}

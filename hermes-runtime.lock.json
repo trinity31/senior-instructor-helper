@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/NousResearch/hermes-agent.git",
+  "commit": "bf0203a794a07aac3ff764972ab9087baa4e4f4e",
+  "engine_installation": "code-only git archive via deploy/init_agent_runtime.py",
+  "default_source_directory": "data/runtime/hermes-source",
+  "model": "gpt-6.1-sol",
+  "notes": "Runtime code and dependencies are installed artifacts, not committed customer state. This layout refactor does not upgrade Hermes or migrate conversation storage."
+}

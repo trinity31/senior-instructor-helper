@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main_class %}landing-page{% endblock %}
+{% block content %}
+<p class="eyebrow">WELCOME · 계정 인증</p>
+<h1>경험의 다음 장을 준비하는 공간</h1>
+<p class="lead">시니어들을 위한 강의 제작을 쉽고 편하게 준비하세요</p>
+<a class="button landing-start" href="{% url 'account_signup' %}">이메일로 시작하기</a>
+<p>이미 가입하셨나요? <a href="{% url 'account_login' %}">로그인</a></p>
+<p class="muted">회원가입 후 본인의 OpenAI API 키를 등록하면 다음 강의를 준비할 수 있습니다.</p>
+{% endblock %}

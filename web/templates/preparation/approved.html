@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load chat_format %}
+{% block title %}확정본 · 강의 준비{% endblock %}
+{% block main_class %}conversation-page{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% url 'chat_css' %}">{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'member_preparation' preparation.pk %}#lesson-message"><span aria-hidden="true">←</span> 대화로 돌아가 수정하기</a>
+{% if integrity_error %}<h1>확정본 확인이 필요합니다</h1><p class="errorlist" role="alert">저장한 확정본의 무결성을 확인하지 못했습니다. 운영자에게 문의해 주세요.</p>
+{% else %}
+<p class="eyebrow">APPROVED LESSON · V{{ approval.version }}</p>
+<h1>{{ approval.snapshot.title }}</h1>
+<div class="approval-summary" role="status"><strong>최종 승인 완료 · 확정본 v{{ approval.version }}</strong><p>{{ approval.approved_at|date:'Y년 m월 d일 H:i' }} · 한국 표준시<br>승인한 시점의 답변을 별도로 보존했습니다. 이후 대화에서 수정해도 이 확정본은 바뀌지 않습니다.</p></div>
+<div class="form-links"><a class="list-return" href="{% url 'member_preparations' %}"><span aria-hidden="true">←</span> 강의 준비 목록</a></div>
+<p class="muted">사용자가 검토·승인한 자료입니다. 자동 시간 검증·PDF 생성은 아직 제공하지 않습니다.</p>
+<div class="message-bubble markdown-content approved-material">{{ approval.snapshot.content|chat_markdown }}</div>
+{% if approval.archived %}<p class="message-meta">확정본 DB 보존 · 사용자 폴더 복사본 저장됨</p>{% else %}<p class="errorlist" role="alert">확정본은 DB에 보존됐지만 폴더 복사본 저장에 실패했습니다. 운영자에게 문의해 주세요.</p>{% endif %}
+<details class="approval-history"><summary>보존된 확정본 보기</summary><ul class="resource-list compact">{% for item in approvals %}<li><a class="resource-row" href="{% url 'member_approved' preparation.pk item.pk %}"><span class="resource-summary"><span class="resource-title">확정본 v{{ item.version }}</span><time class="resource-date" datetime="{{ item.approved_at|date:'c' }}">{{ item.approved_at|date:'Y-m-d H:i' }}</time></span><span class="resource-chevron" aria-hidden="true">&gt;</span></a></li>{% endfor %}</ul></details>
+{% endif %}
+{% endblock %}

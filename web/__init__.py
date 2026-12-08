@@ -1,0 +1,1 @@
+"""Senior instructor application namespace."""

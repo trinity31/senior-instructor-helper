@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}그림 실습지{% endblock %}
+{% block main_class %}list-page{% endblock %}
+{% block content %}
+<h1>그림 실습지</h1>
+{% if worksheets %}<ul class="resource-list" aria-label="보존된 실습지">
+{% for item in worksheets %}<li><a class="resource-row" href="{% url 'worksheet_edit' item.pk %}"><span class="resource-summary"><span class="resource-title">{{ item.title }}</span><time class="resource-date" datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:'Y-m-d H:i' }}</time></span><span class="resource-chevron" aria-hidden="true">&gt;</span></a></li>{% endfor %}
+</ul>{% else %}<p class="empty-state">아직 만든 실습지가 없습니다.</p>{% endif %}
+<div class="list-page-action"><a class="button" href="{% url 'worksheet_new' %}">새 그림 실습지 만들기</a></div>
+{% endblock %}

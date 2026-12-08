@@ -1,0 +1,21 @@
+# Runtime/customer state and local verification artifacts: never commit.
+/data/
+/evidence/
+/.venv/
+/.browser-cache/
+/.browser-deps/
+/taste/
+/.hermes/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+*.pem
+*.key
+.DS_Store
