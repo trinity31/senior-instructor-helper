@@ -79,6 +79,10 @@
 - **A. 명조 웹폰트 자체 호스팅(선택)** — 기기별 명조 차이를 없애려면 Noto Serif KR 600/700을 한글 범위로 subset해 woff2로 저장하고, `views.py`의 고정 파일 라우트 방식(`product_css`처럼 경로 하나씩)으로 서빙. CSP의 `default-src 'self'`로 충분하며 `font-src`를 열 필요는 없음. 임의 경로를 서빙하는 라우트는 만들지 말 것.
 - **E. 오래된 테스트 정리** — `test_reference_design.py`, `deploy/verify_landing_public.py`, `deploy/verify_password_signup.py`가 지금 랜딩에 없는 `.landing-start` 뒤 문단·`.eyebrow` 크기를 검사함. 새 구조(`.pen`, `.supplies`, `.prep`)에 맞춰 고치기.
 
+### 공통 적용 위치
+
+공통 토큰의 원본은 `web/static/design-tokens.css`입니다. 랜딩·홈, 계정·작업 화면, 읽기 전용 공유 실습지의 세 기본 템플릿이 이 파일을 개별 화면 CSS보다 먼저 로드합니다. 화면 CSS는 토큰만 참조하고, 편집기·인쇄·전체화면의 동작과 배치는 그대로 유지합니다.
+
 ## 8. 검증
 
 ```bash

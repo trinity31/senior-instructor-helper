@@ -22,6 +22,12 @@ def chat_css(request):
         return HttpResponseNotAllowed(['GET', 'HEAD'])
     return FileResponse((settings.BASE_DIR / 'web/static/chat.css').open('rb'), content_type='text/css')
 
+def design_tokens_css(request):
+    if request.method not in ('GET', 'HEAD'):
+        return HttpResponseNotAllowed(['GET', 'HEAD'])
+    return FileResponse((settings.BASE_DIR / 'web/static/design-tokens.css').open('rb'), content_type='text/css')
+
+
 def product_css(request):
     if request.method not in ('GET', 'HEAD'):
         return HttpResponseNotAllowed(['GET', 'HEAD'])

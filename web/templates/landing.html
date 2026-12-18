@@ -1,4 +1,4 @@
-{% extends "product_base.html" %}{% block title %}시니어 강사 비서{% endblock %}{% block content %}
+{% extends "product_base.html" %}{% block title %}수업공방{% endblock %}{% block content %}
 {% comment %}디자인 기준: docs/DESIGN-SYSTEM.md. CSP(script-src 'none', style-src 'self') 때문에 랜딩에는 JS·인라인 style이 없습니다. 탭은 라디오+CSS.{% endcomment %}
 <main id="main">
 {% if not auth_mail_ready and email_verification_required %}<p class="wrap notice" role="status">메일 발송을 사용할 수 없습니다. 회원가입 및 비밀번호 재설정은 잠시 후 다시 시도해 주세요.</p>{% endif %}
@@ -48,5 +48,5 @@
     <li><span class="n" aria-hidden="true">3</span><div><h3>강의안과 그림 실습지 준비</h3><p>강의안을 편집하고 그림 실습지를 만듭니다.</p></div><p class="out"><b>남는 것</b>강사용 강의안, 학습자용 그림 실습지</p></li>
   </ol>
 </div></section>
-<footer class="wrap footer"><strong>시니어 강사 비서</strong>{% if not user.is_authenticated %}<a class="textlink" href="{% url 'account_login' %}">로그인</a>{% endif %}</footer>
+<footer class="wrap footer"><strong>수업공방</strong>{% if not user.is_authenticated %}<a class="textlink" href="{% url 'account_login' %}">로그인</a>{% endif %}</footer>
 </main>{% endblock %}

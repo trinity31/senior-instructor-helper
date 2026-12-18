@@ -35,6 +35,9 @@ class PageContract(HTMLParser):
 
     def handle_data(self, data):
         text = ' '.join(data.split())
+        # Compare behavior and copy independently of the approved product rename.
+        if text == '수업공방' or text.endswith(' · 수업공방'):
+            text = text.removesuffix('수업공방') + '시니어 강사'
         if text and text != '본문으로 건너뛰기':
             self.text[text] += 1
 
