@@ -1,5 +1,6 @@
 {% extends base_template|default:'base.html' %}{% load l10n %}
 {% block title %}{{ snapshot.title }} · 그림 실습지{% endblock %}
+{% block body_class %}{% endblock %}
 {% block main_class %}worksheet-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% url 'worksheet_css' %}"><script src="{% url 'worksheet_js' %}" defer></script>{% endblock %}
 {% block content %}
@@ -31,7 +32,7 @@
 {% for step in steps %}
 <section class="worksheet-page-step">
 <div class="preview-image image-stage"><img src="{{ step.image_url }}" width="{{ step.width|unlocalize }}" height="{{ step.height|unlocalize }}" alt="{{ step.heading|default:'실제 화면 캡처' }}">
-{% if step.marker %}{% localize off %}<svg class="marker-layer" viewBox="0 0 {{ step.width }} {{ step.height }}" aria-hidden="true"><circle cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"></circle><circle cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></circle></svg>{% endlocalize %}{% endif %}
+{% if step.marker or step.drawings %}{% localize off %}<svg class="marker-layer" viewBox="0 0 {{ step.width }} {{ step.height }}" aria-hidden="true">{% if step.marker %}<circle class="marker-halo primary-marker" cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"></circle><circle class="marker-circle primary-marker" cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></circle>{% endif %}{% for shape in step.drawing_primitives %}{% if shape.kind == 'ellipse' %}<ellipse class="drawing-ellipse" cx="{{ shape.cx }}" cy="{{ shape.cy }}" rx="{{ shape.rx }}" ry="{{ shape.ry }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></ellipse>{% else %}<polyline class="drawing-pen" points="{{ shape.points }}" fill="none" stroke="#e92323" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline>{% endif %}{% endfor %}</svg>{% endlocalize %}{% endif %}
 </div>
 <div class="worksheet-step-text"><h2>{{ forloop.counter }}. {{ step.heading|default:'단계 제목을 입력해 주세요' }}</h2>{% if step.caption %}<p class="large-caption supporting-caption">{{ step.caption }}</p>{% endif %}<figure class="worksheet-zoom" hidden><figcaption>누를 곳 확대</figcaption></figure></div>
 </section>

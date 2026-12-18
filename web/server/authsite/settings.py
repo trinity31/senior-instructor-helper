@@ -14,6 +14,10 @@ if ENV not in {"local", "production"}:
     raise ImproperlyConfigured("Invalid SENIOR_ENV")
 PRODUCTION = ENV == "production"
 DEBUG = False
+_native_sessions = os.environ.get('SENIOR_NATIVE_SESSIONS', 'false')
+if _native_sessions not in {'true', 'false'}:
+    raise ImproperlyConfigured('Invalid SENIOR_NATIVE_SESSIONS')
+SENIOR_NATIVE_SESSIONS = _native_sessions == 'true'
 SITE_URL = os.environ.get("SENIOR_SITE_URL", "http://127.0.0.1:8784").rstrip("/")
 origin = urlsplit(SITE_URL)
 if (origin.scheme not in {"http", "https"} or not origin.hostname

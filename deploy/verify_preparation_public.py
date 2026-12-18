@@ -129,7 +129,7 @@ def main():
             expect(page.locator('[name=lesson_date]')).to_be_visible()
             assert page.locator('[name=lesson_date]').get_attribute('type') == 'date'
             page.locator('[name=lesson_date]').fill('2026-12-09')
-            page.locator('[name=start_time]').fill('11:00')
+            page.locator('[name=start_time]').select_option('11:00')
             page.locator('[name=duration_minutes]').fill('60')
             page.locator('[name=topic]').fill('유튜브 채널 만들고 영상 올리기')
             assert page.locator('[name=timezone]').count() == 0

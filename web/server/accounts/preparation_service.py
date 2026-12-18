@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from deploy import native_runner
-from .credentials import CredentialUnavailable, resolve_key
+from .credentials import CredentialUnavailable, resolve_key, owner_write_barrier
 from .models import MemberAPIKey, Preparation, PreparationTurn
 
 
@@ -19,6 +19,17 @@ class PreparationError(Exception):
 
 
 def archive_turn(preparation, turn):
+    # Publication shares the deletion first-write barrier; it never takes an
+    # execution flock while holding a DB lock. Local file I/O only inside here.
+    with transaction.atomic():
+        owner_write_barrier(preparation.user_id)
+        if not PreparationTurn.objects.filter(pk=turn.pk, preparation_id=preparation.pk,
+                preparation__user_id=preparation.user_id, preparation__deleted_at__isnull=True).exists():
+            raise OSError('Archive unavailable')
+        _archive_turn(preparation, turn)
+
+
+def _archive_turn(preparation, turn):
     root = Path(getattr(settings, 'SENIOR_DATA_ROOT', settings.BASE_DIR / 'data'))
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     payload = {'owner_id': str(preparation.user_id), 'conversation_id': str(preparation.pk),
@@ -59,6 +70,23 @@ def archive_turn(preparation, turn):
 
 
 def run_turn(user, preparation, text, request_id):
+    if preparation.history_backend == 'hermes':
+        from .native_sessions import run_native_turn
+        return run_native_turn(user, preparation, text, request_id)
+    if preparation.history_backend != 'legacy':
+        raise PreparationError('대화 저장 방식을 확인하지 못했습니다.')
+    from deploy import native_history
+    root = getattr(settings, 'SENIOR_DATA_ROOT', settings.BASE_DIR / 'data')
+    try:
+        # Match native lock ordering: owner flock -> short DB first-write.
+        # No DB transaction is held across inference or waiting on the flock.
+        with native_history.execution_lock(root, str(user.pk)):
+            return _run_legacy_turn(user, preparation, text, request_id)
+    except native_history.HistoryUnavailable:
+        raise PreparationError('현재 요청을 시작하지 못했습니다. 진행 중인 대화를 먼저 확인해 주세요.') from None
+
+
+def _run_legacy_turn(user, preparation, text, request_id):
     if preparation.user_id != user.pk:
         raise PreparationError('본인의 강의 준비만 사용할 수 있습니다.')
     text = text.strip()
@@ -72,7 +100,10 @@ def run_turn(user, preparation, text, request_id):
     now = timezone.now()
     with transaction.atomic():
         # First write serializes admission even on SQLite; no DB transaction spans model I/O.
-        Preparation.objects.filter(pk=preparation.pk, user=user).update(updated_at=now)
+        owner_write_barrier(user.pk)
+        if Preparation.objects.filter(pk=preparation.pk, user=user, deleted_at__isnull=True).update(updated_at=now) != 1:
+            raise PreparationError('삭제된 준비 대화입니다. 새 강의 준비를 시작해 주세요.')
+        preparation.refresh_from_db(fields=['lecture_context'])
         existing = PreparationTurn.objects.filter(preparation=preparation, request_id=request_id).first()
         if existing:
             if existing.user_text != text:
@@ -87,12 +118,24 @@ def run_turn(user, preparation, text, request_id):
         history = []
         for old in preparation.turns.filter(status='succeeded'):
             history.extend([{'role': 'user', 'content': old.user_text}, {'role': 'assistant', 'content': old.assistant_text}])
-        if len(json.dumps(history, ensure_ascii=False).encode()) + len(text.encode()) > 90000:
+        from .interview import generation_reserve
+        from .lesson_research import EXTRA_BUDGET, checks_answer, enrich, model_input
+        provider_text = model_input(preparation, text)
+        reserve = generation_reserve(preparation, text)
+        research_bytes = EXTRA_BUDGET if checks_answer(preparation,text) else len(provider_text.encode()) - len(text.encode())
+        if len(json.dumps(history, ensure_ascii=False).encode()) + len(text.encode()) + research_bytes + reserve > 90000:
+            if reserve:
+                raise PreparationError('대화가 길어졌습니다. 지금까지의 대화로 강의안을 생성해 주세요.')
             raise PreparationError('대화가 길어졌습니다. 새 강의 준비를 시작해 주세요.')
         turn = PreparationTurn.objects.create(preparation=preparation, request_id=request_id, user_text=text)
     try:
-        result = native_runner.generate(key, [*history, {'role': 'user', 'content': text}], request_id=str(turn.pk))
+        from .interview import options
+        provider_text = enrich(user, preparation, history, text, key, revision)
+        result = native_runner.generate(key, [*history, {'role': 'user', 'content': provider_text}], request_id=str(turn.pk), **options(preparation, text))
         with transaction.atomic():
+            owner_write_barrier(user.pk)
+            if not Preparation.objects.filter(pk=preparation.pk,user=user,deleted_at__isnull=True).exists():
+                raise PreparationError('삭제된 준비 대화입니다. 응답을 보존하지 않았습니다.')
             if not MemberAPIKey.objects.filter(user=user, revision=revision).exists():
                 raise PreparationError('실행 중 API 키가 변경·삭제되었습니다. 이전 키의 응답은 보존하지 않았습니다.')
             turn.assistant_text = result['text']

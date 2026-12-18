@@ -5,7 +5,9 @@ import stat
 import uuid
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from django.conf import settings
-from .models import MemberAPIKey
+from django.db import connection, transaction
+from django.db.models import F
+from .models import MemberAPIKey, User
 
 
 class CredentialUnavailable(Exception):
@@ -31,11 +33,31 @@ def aad(user_id, revision):
     return ('senior-openai-v1:' + str(user_id) + ':' + str(revision)).encode()
 
 
+def owner_write_barrier(user_id):
+    """Stable owner row serializes key mutation and short local publication.
+
+    A write (not select_for_update alone) also supplies SQLite's first-write
+    barrier. No model/network I/O may run while this boundary is held.
+    """
+    if not connection.in_atomic_block:
+        raise RuntimeError('Owner barrier requires an application transaction')
+    if User.objects.filter(pk=user_id).update(is_active=F('is_active')) != 1:
+        raise CredentialUnavailable('회원 정보를 확인하지 못했습니다.')
+
+
 def save_key(user, value):
     revision = uuid.uuid4()
     nonce = os.urandom(12)
     encrypted = nonce + AESGCM(master_key()).encrypt(nonce, value.encode(), aad(user.pk, revision))
-    MemberAPIKey.objects.update_or_create(user=user, defaults={'encrypted_key': encrypted, 'revision': revision})
+    with transaction.atomic():
+        owner_write_barrier(user.pk)
+        MemberAPIKey.objects.update_or_create(user=user, defaults={'encrypted_key': encrypted, 'revision': revision})
+
+
+def delete_key(user):
+    with transaction.atomic():
+        owner_write_barrier(user.pk)
+        MemberAPIKey.objects.filter(user=user).delete()
 
 
 def resolve_key(user):

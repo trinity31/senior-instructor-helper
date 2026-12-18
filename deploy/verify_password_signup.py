@@ -36,6 +36,15 @@ def observed_account(session_key):
 
 
 def check_common_chrome(page):
+    if page.locator('body.workspace-shell').count():
+        expect(page.locator('header nav a')).to_have_count(4)
+        assert page.locator('header nav a').all_text_contents()==['강의 준비','그림 실습지','내 계정','로그아웃']
+        header=page.locator('body > header')
+        if page.viewport_size['width']>=960:
+            expect(header).to_have_css('position','fixed')
+            assert header.bounding_box()['width']==224
+            assert page.locator('main').bounding_box()['x']>=224
+        else:expect(header).to_have_css('position','static')
     for text in ['나의 새로운 시작','현재는 이메일 확인 없이','안전한 계정부터, 한 걸음씩 시작합니다.']:
         expect(page.get_by_text(text,exact=False)).to_have_count(0)
     expect(page.locator('.brand span,.footnote')).to_have_count(0)
@@ -51,7 +60,7 @@ def check_clean_home(page,email):
     expect(page.get_by_role('link',name='내 API 키 설정',exact=True)).to_have_attribute('href','/prepare/key/')
     key=page.get_by_role('link',name='내 API 키 설정',exact=True)
     expect(key).to_have_css('border-top-width','1px')
-    expect(key).to_have_css('border-radius','10px')
+    expect(key).to_have_css('border-radius','8px')
     assert key.bounding_box()['height']>=50
     expect(page.get_by_role('button',name='안전하게 로그아웃',exact=True)).to_be_visible()
 
@@ -110,6 +119,20 @@ def check_clean_lesson_page(page,registered):
     expect(page.locator('form > p.muted')).to_have_text('버튼을 누르면 선택한 조건을 AI에 전송하며 본인의 OpenAI API 사용료가 발생합니다.')
     for name in ['lesson_date','start_time','duration_minutes','topic']:
         expect(page.locator('[name='+name+']')).to_be_visible()
+    picker=page.locator('select[name=start_time]')
+    expect(picker).to_have_count(1)
+    expected=[{'value':'','text':'시작 시간을 선택하세요'}]+[
+        {'value':f'{minute//60:02d}:{minute%60:02d}','text':f'{minute//60}:{minute%60:02d}'}
+        for minute in range(9*60,20*60+1,30)]
+    assert picker.locator('option').evaluate_all('(items)=>items.map(el=>({value:el.value,text:el.textContent}))')==expected
+    for value in ['09:00','09:30','18:30','19:00','19:30','20:00']:
+        picker.select_option(value)
+        expect(picker).to_have_value(value)
+    picker.focus();picker.press('ArrowUp');expect(picker).to_have_value('19:30')
+    picker.select_option('09:30')
+    metrics=picker.evaluate('(el)=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})')
+    assert abs(metrics['width']-page.locator('[name=lesson_date]').bounding_box()['width'])<=1
+    assert metrics['height']>=50 and metrics['font']>=17
     expect(page.locator('form')).to_have_attribute('method','post')
     expect(page.locator('form')).to_have_attribute('action','/prepare/new/')
     button=page.get_by_role('button',name='강의안 초안 만들기',exact=True)

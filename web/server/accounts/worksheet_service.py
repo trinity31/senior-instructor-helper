@@ -31,7 +31,9 @@ def check_revision(sheet, value):
 
 
 def lock_sheet(sheet_id, user):
-    if Worksheet.objects.filter(pk=sheet_id,owner=user).update(updated_at=F('updated_at')) != 1:
+    from .credentials import owner_write_barrier
+    owner_write_barrier(user.pk)
+    if Worksheet.objects.filter(pk=sheet_id,owner=user,preparation__deleted_at__isnull=True).update(updated_at=F('updated_at')) != 1:
         raise WorksheetError('본인의 실습지를 찾지 못했습니다.',404)
     return Worksheet.objects.get(pk=sheet_id,owner=user)
 
@@ -104,6 +106,47 @@ def marker(value):
     return {key:float(value[key]) for key in ('x','y','r')}
 
 
+MAX_DRAWINGS = 24
+MAX_PEN_POINTS = 128
+MAX_DRAWING_BYTES = 48 * 1024
+DRAWING_ERROR = '그림이 너무 많거나 형식이 잘못되었습니다. 그림을 줄여 다시 시도해 주세요. 현재 입력은 유지됩니다.'
+
+
+def drawings(value):
+    """Only bounded numeric primitives; never accept SVG, paths, styles or URLs."""
+    def number(n):
+        if type(n) not in (int, float) or not 0 <= n <= 1 or not math.isfinite(n):
+            raise WorksheetError(DRAWING_ERROR)
+        return round(float(n), 5)
+    if type(value) is not list or len(value) > MAX_DRAWINGS:
+        raise WorksheetError(DRAWING_ERROR)
+    result = []
+    for shape in value:
+        if type(shape) is not dict:
+            raise WorksheetError(DRAWING_ERROR)
+        if shape.get('kind') == 'ellipse' and set(shape) == {'kind','x','y','rx','ry'}:
+            row = {'kind':'ellipse', **{k:number(shape[k]) for k in ('x','y','rx','ry')}}
+            # Compare exact five-decimal units, not binary-float edge subtraction.
+            x, y, rx, ry = (round(row[k] * 100000) for k in ('x','y','rx','ry'))
+            if not (100 <= rx <= 100000 and 100 <= ry <= 100000 and
+                    rx <= x <= 100000-rx and ry <= y <= 100000-ry):
+                raise WorksheetError(DRAWING_ERROR)
+        elif shape.get('kind') == 'pen' and set(shape) == {'kind','points'}:
+            points = shape['points']
+            if type(points) is not list or not 2 <= len(points) <= MAX_PEN_POINTS:
+                raise WorksheetError(DRAWING_ERROR)
+            clean = []
+            for point in points:
+                if type(point) is not list or len(point) != 2:
+                    raise WorksheetError(DRAWING_ERROR)
+                clean.append([number(n) for n in point])
+            row = {'kind':'pen','points':clean}
+        else:
+            raise WorksheetError(DRAWING_ERROR)
+        result.append(row)
+    return result
+
+
 def save_sheet(user,sheet_id,payload):
     if not isinstance(payload,dict) or not isinstance(payload.get('steps'),list) or len(payload['steps'])>MAX_STEPS:
         raise WorksheetError('실습지 입력 형식이 잘못되었습니다.')
@@ -115,10 +158,16 @@ def save_sheet(user,sheet_id,payload):
         for item in payload['steps']:
             if not isinstance(item,dict) or not isinstance(item.get('id'),str) or item['id'] not in old or item['id'] in seen:
                 raise WorksheetError('단계가 중복되거나 다른 실습지의 단계입니다.')
+            if 'asset_id' in item and item['asset_id'] != old[item['id']]['asset_id']:
+                raise WorksheetError('다른 실습지의 이미지는 사용할 수 없습니다.')
             seen.add(item['id'])
             steps.append({'id':item['id'],'asset_id':old[item['id']]['asset_id'],
                 'heading':text(item.get('heading',''),120),'caption':text(item.get('caption',''),300),
                 'marker':marker(item.get('marker'))})
+            if 'drawings' in item or 'drawings' in old[item['id']]:
+                steps[-1]['drawings']=drawings(item.get('drawings',old[item['id']].get('drawings')))
+        if len(json.dumps([s.get('drawings',[]) for s in steps],ensure_ascii=False,separators=(',',':')).encode('utf-8')) > MAX_DRAWING_BYTES:
+            raise WorksheetError(DRAWING_ERROR,413)
         sheet.title=title; sheet.steps=steps; sheet.revision+=1
         sheet.save(update_fields=['title','steps','revision','updated_at'])
     return sheet
@@ -139,6 +188,16 @@ def view_steps(data):
     result=[]
     for index,step in enumerate(data['steps'],1):
         row={**step,'number':index,'image_url':reverse('worksheet_image',args=[data['worksheet_id'],step['asset_id']])}
+        row['drawings']=drawings(step.get('drawings',[]))
+        row['drawing_primitives']=[]
+        for shape in row['drawings']:
+            if shape['kind']=='ellipse':
+                row['drawing_primitives'].append({'kind':'ellipse','cx':shape['x']*step['width'],
+                    'cy':shape['y']*step['height'],'rx':shape['rx']*step['width'],'ry':shape['ry']*step['height']})
+            else:
+                # Construct point strings exclusively from validated numbers.
+                row['drawing_primitives'].append({'kind':'pen','points':' '.join(
+                    f"{x*step['width']:.5f},{y*step['height']:.5f}" for x,y in shape['points'])})
         m=step['marker']
         if m: row.update(cx=m['x']*step['width'],cy=m['y']*step['height'],radius=m['r']*step['width'])
         result.append(row)
@@ -181,7 +240,10 @@ def approve(user,sheet_id,token):
                         snapshot=data,content_hash=material_hash(data))
     try: archive(result)
     except OSError: WorksheetApproval.objects.filter(pk=result.pk).update(archived=False)
-    result.refresh_from_db(); return result
+    try: result.refresh_from_db()
+    except WorksheetApproval.DoesNotExist:
+        raise WorksheetError('자료를 찾지 못했습니다.',404) from None
+    return result
 
 
 def _publish(root,parts,name,data):
@@ -206,6 +268,21 @@ def _publish(root,parts,name,data):
 
 
 def archive(approval):
+    from .credentials import owner_write_barrier
+    # Read only the immutable owner binding before opening the write section.
+    # A missing record or a tombstone is rechecked after the first write.
+    owner_id = WorksheetApproval.objects.filter(pk=approval.pk).values_list('worksheet__owner_id',flat=True).first()
+    if owner_id is None:
+        raise OSError('Archive unavailable')
+    with transaction.atomic():
+        owner_write_barrier(owner_id)
+        row = WorksheetApproval.objects.filter(pk=approval.pk, worksheet__preparation__deleted_at__isnull=True).select_related('worksheet').first()
+        if row is None:
+            raise OSError('Archive unavailable')
+        _archive(row)
+
+
+def _archive(approval):
     if material_hash(approval.snapshot)!=approval.content_hash: raise OSError('Snapshot mismatch')
     root=Path(getattr(settings,'SENIOR_DATA_ROOT',settings.BASE_DIR/'data'))
     prefix=['users',str(approval.worksheet.owner_id),'worksheets',str(approval.worksheet_id)]
@@ -222,6 +299,16 @@ def archive(approval):
 
 
 def rewrite_caption(user,sheet_id,payload):
+    from deploy import native_history
+    root = getattr(settings, 'SENIOR_DATA_ROOT', settings.BASE_DIR/'data')
+    try:
+        with native_history.execution_lock(root, str(user.pk)):
+            return _rewrite_caption(user,sheet_id,payload)
+    except native_history.HistoryUnavailable:
+        raise WorksheetError('다른 AI 작업이 진행 중이거나 저장소를 사용할 수 없습니다. 잠시 후 확인해 주세요.',409) from None
+
+
+def _rewrite_caption(user,sheet_id,payload):
     import re
     from datetime import timedelta
     from .models import WorksheetTextRequest, MemberAPIKey
@@ -254,6 +341,7 @@ def rewrite_caption(user,sheet_id,payload):
         suggestion=result['text'].strip()
         if not suggestion or len(suggestion)>300: raise WorksheetError('짧은 문장 제안을 받지 못했습니다.',502)
         with transaction.atomic():
+            lock_sheet(sheet_id,user)
             WorksheetTextRequest.objects.filter(pk=job.pk).update(status=F('status'))
             if not MemberAPIKey.objects.filter(user=user,revision=key_revision).exists():
                 raise WorksheetError('실행 중 API 키가 변경·삭제되어 제안을 표시하지 않습니다.',409)

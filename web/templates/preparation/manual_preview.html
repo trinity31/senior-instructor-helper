@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load chat_format %}{% block brand_tagline %}{% endblock %}{% block account_notice %}{% endblock %}{% block footer_note %}{% endblock %}{% block extra_head %}<link rel="stylesheet" href="{% url 'chat_css' %}">{% endblock %}{% block content %}
+<h1>강사 수정본 미리보기{% if revision %} · 수정본 {{ revision.version }}{% endif %}</h1>
+{% if integrity_error %}<p role="alert">수정본의 무결성을 확인하지 못했습니다.</p>{% else %}
+<p>명시적으로 저장된 강사 수정본입니다. 아직 최종 승인하지 않은 수정본은 초안입니다.</p>
+<section class="markdown-content manual-preview" aria-label="저장된 강의안">{{ revision.body|chat_markdown }}</section>
+{% if approval %}<p>최종 승인 완료 · <a href="{% url 'member_approved' preparation.pk approval.pk %}">확정본 v{{ approval.version }}</a></p>{% elif approval_token %}
+<form class="approval-form" method="post" action="{% url 'member_approve' preparation.pk %}">{% csrf_token %}<input type="hidden" name="approval_token" value="{{ approval_token }}"><p>위에 저장된 강사 수정본 전체를 확정본으로 보존합니다.</p><button type="submit">최종 승인</button></form>
+{% else %}<p>이전 수정본이거나 새 답변 준비 중입니다. 최신 자료에서 검토·승인해 주세요.</p>{% endif %}
+<a href="{% url 'member_manual_edit' preparation.pk %}">직접 편집</a>
+{% endif %}
+<a href="{% url 'member_preparation' preparation.pk %}">대화로 돌아가기</a>
+{% endblock %}

@@ -46,7 +46,7 @@ def _shared(token):
     if not re.fullmatch(r'[0-9a-f]{64}',token):
         raise Http404
     share=get_object_or_404(WorksheetShare.objects.select_related('approval__worksheet'),token=token,active=True,
-                           approval__worksheet__owner__is_active=True)
+                           approval__worksheet__owner__is_active=True, approval__worksheet__preparation__deleted_at__isnull=True)
     if service.material_hash(share.approval.snapshot)!=share.approval.content_hash:
         raise service.WorksheetError('공유 실습지 무결성을 확인하지 못했습니다.',503)
     return share

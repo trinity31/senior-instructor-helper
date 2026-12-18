@@ -1,12 +1,20 @@
 {% extends "base.html" %}
-{% block title %}강의 준비 · 시니어 강사{% endblock %}
+{% block title %}수업 리스트 · 시니어 강사{% endblock %}
 {% block main_class %}list-page{% endblock %}
 {% block content %}
 <section id="saved-preparations" aria-labelledby="saved-preparations-title">
-<h1 id="saved-preparations-title">보존된 준비 대화</h1>
-{% if preparations %}<ul class="preparation-list" aria-label="보존된 준비 대화">
-{% for item in preparations %}<li><a class="resource-row" href="{% url 'member_preparation' item.pk %}"><span class="resource-summary"><span class="resource-title">{{ item.title }}</span><time class="resource-date" datetime="{{ item.updated_at|date:'c' }}">{{ item.updated_at|date:'Y-m-d H:i' }}</time></span><span class="preparation-chevron" aria-hidden="true">&gt;</span></a></li>{% endfor %}
-</ul>{% else %}<p class="empty-state">아직 준비 대화가 없습니다.</p>{% endif %}
+<h1 id="saved-preparations-title">수업 리스트</h1>
+{% if pending_deletions %}<ul aria-label="삭제 대기">{% for item in pending_deletions %}<li><a href="{% url 'member_preparation_delete' item.pk %}">삭제 마무리</a></li>{% endfor %}</ul>{% endif %}
+<form method="get" class="lesson-filters">
+<select aria-label="장소" name="location"><option value="">장소</option>{% for x in places %}<option value="{{ x }}"{% if x == place %} selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+<select aria-label="반" name="class_name"><option value="">반</option>{% for x in groups %}<option value="{{ x }}"{% if x == group %} selected{% endif %}>{{ x }}</option>{% endfor %}</select>
+<script src="{% url 'preparation_js' %}?filters=1" defer></script><a href="/prepare/">초기화</a></form>
+<table class="preparation-list" aria-labelledby="saved-preparations-title">
+<thead><tr><th scope="col">수업 제목</th><th scope="col">장소</th><th scope="col">반</th><th scope="col">수업 날짜와 시간</th><th scope="col" aria-label="관리"></th></tr></thead>
+<tbody>{% for item in preparations %}<tr><td><a class="resource-row" href="{% url 'member_preparation' item.pk %}"><span>{{ item.title }}</span></a></td><td>{{ item.place|default:'—' }}</td><td>{{ item.group|default:'—' }}</td><td>{{ item.when }}</td><td><a class="delete-preparation" href="{% url 'member_preparation_delete' item.pk %}">삭제</a></td></tr>
+{% empty %}<tr><td colspan="5">{% if place or group %}조건에 맞는 수업이 없습니다.{% else %}아직 등록된 수업이 없습니다.{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% if preparations.has_previous %}<a href="?location={{ place|urlencode }}&amp;class_name={{ group|urlencode }}&amp;page={{ preparations.previous_page_number }}">이전</a>{% endif %}
+{% if preparations.has_next %}<a href="?location={{ place|urlencode }}&amp;class_name={{ group|urlencode }}&amp;page={{ preparations.next_page_number }}">다음</a>{% endif %}
 </section>
 <div class="list-page-action"><a id="new-lesson-link" class="button" href="{% url 'member_preparation_new' %}">다음 강의 준비</a></div>
 {% endblock %}

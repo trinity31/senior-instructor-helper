@@ -20,6 +20,24 @@ ROOT = Path(__file__).resolve().parents[1]
 OPENAI = 'https://api.openai.com/v1'
 
 
+def question_parts(text):
+    """One question plus optional bounded plain-text answer choices."""
+    if len(text)>420:
+        return '', []
+    lines = text.strip().replace('？','?').splitlines()
+    if not lines:
+        return '', []
+    question = lines[0].strip()
+    if not (len(question)<=160 and question.count('?')==1 and question.endswith('?')):
+        return '', []
+    rest = lines[1:]
+    choices = [line[2:].strip() for line in rest if line.startswith('- ')]
+    if (2<=len(choices)<=4 and len(choices)==len(rest) and len(set(choices))==len(choices)
+            and all(1<=len(label)<=60 and not any(ch in label for ch in ('?', '<', '>', '\t')) for label in choices)):
+        return question, choices
+    return question, []
+
+
 class AgentUnavailable(Exception):
     pass
 
@@ -95,7 +113,7 @@ def runtime_slot():
 
 
 def generate(key, messages, *, request_id=None, _fixture_base_url=None, _fixture_gateway_headers=None, _diagnostics=False, _purpose='lesson'):
-    if _purpose not in {'lesson','worksheet-caption'}:
+    if _purpose not in {'lesson','worksheet-caption','question','summary'}:
         raise AgentUnavailable('잘못된 작업 종류입니다.')
     # Test injection is a trusted Python-only constructor seam, never an HTTP field/env switch.
     if _fixture_base_url:
@@ -185,6 +203,18 @@ def generate(key, messages, *, request_id=None, _fixture_base_url=None, _fixture
                             if any(s and s.encode() in block for s in secret_values):
                                 raise AgentUnavailable('런타임 비밀정보 보존을 감지해 응답을 차단했습니다.')
                             tail = block[-max(len(s) for s in secret_values):]
+            if _purpose == 'question':
+                question, choices = question_parts(text)
+                # Keep a narrowly scoped guard for venue network logistics, not Wi-Fi lessons.
+                venue_wifi = (re.search(r'와이\s*파이|wifi|wi-fi|무선\s*인터넷', question, re.I)
+                              and re.search(r'강의실|수업\s*장소|교육장|제공|공용', question)
+                              and re.search(r'제공|있나요|있습니까|사용.{0,8}(있|가능)|지원|환경', question))
+                if question and not venue_wifi:
+                    text = '\n'.join([question, *('- '+label for label in choices)])
+                else:
+                    text = '이번 주제에서 수강생이 직접 연습할 동작 중 무엇을 가장 중점적으로 다룰까요?'
+            if _purpose == 'summary' and (len(text)>300 or '?' in text or '？' in text):
+                text = '세 답변을 받았습니다. 위 내용을 확인한 뒤 강의안을 생성해 주세요.'
             result = {'text': text, 'usage': data.get('usage'), 'model': 'gpt-6.1-sol'}
             if _diagnostics:
                 result['isolation'] = ready['isolation']

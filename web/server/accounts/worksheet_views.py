@@ -32,7 +32,7 @@ def index(request):
     # Preserve valid POSTs from an older open gallery without replaying them on GET.
     if request.method=='POST': return new(request)
     if request.method!='GET': return HttpResponseNotAllowed(['GET','POST'])
-    return render(request,'worksheets/index.html',{'worksheets':Worksheet.objects.filter(owner=request.user).order_by('-updated_at')[:100]})
+    return render(request,'worksheets/index.html',{'worksheets':Worksheet.objects.filter(owner=request.user,preparation__deleted_at__isnull=True).order_by('-updated_at')[:100]})
 
 
 @login_required
@@ -50,7 +50,9 @@ def new(request):
 @login_required
 def from_preparation(request,preparation_id):
     if request.method!='POST': return HttpResponseNotAllowed(['POST'])
-    prep=get_object_or_404(Preparation,pk=preparation_id,user=request.user)
+    from .credentials import owner_write_barrier
+    owner_write_barrier(request.user.pk)
+    prep=get_object_or_404(Preparation,pk=preparation_id,user=request.user,deleted_at__isnull=True)
     sheet,_=Worksheet.objects.get_or_create(owner=request.user,preparation=prep,defaults={'title':prep.title})
     return redirect('worksheet_edit',worksheet_id=sheet.pk)
 
@@ -58,7 +60,7 @@ def from_preparation(request,preparation_id):
 @login_required
 def edit(request,worksheet_id):
     if request.method!='GET': return HttpResponseNotAllowed(['GET'])
-    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     return render(request,'worksheets/edit.html',{'worksheet':sheet,'data':service.sheet_data(sheet)})
 
 
@@ -67,7 +69,7 @@ def edit(request,worksheet_id):
 @api_errors
 def upload(request,worksheet_id):
     if request.method!='POST': return HttpResponseNotAllowed(['POST'])
-    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     image=request.FILES.get('image')
     if image is None or len(request.FILES)!=1: raise service.WorksheetError('한 요청에는 PNG/JPEG 이미지 한 장을 올려 주세요.')
     sheet=service.upload_image(request.user,worksheet_id,request.POST.get('revision'),image)
@@ -79,7 +81,9 @@ def upload(request,worksheet_id):
 @api_errors
 def save(request,worksheet_id):
     if request.method!='POST': return HttpResponseNotAllowed(['POST'])
-    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
+    if int(request.META.get('CONTENT_LENGTH') or 0)>128*1024:
+        raise service.WorksheetError(service.DRAWING_ERROR,413)
     try: payload=json.loads(request.body)
     except (ValueError,UnicodeDecodeError): raise service.WorksheetError('입력 형식이 잘못되었습니다.') from None
     sheet=service.save_sheet(request.user,worksheet_id,payload)
@@ -91,7 +95,7 @@ def save(request,worksheet_id):
 @api_errors
 def rewrite(request,worksheet_id):
     if request.method!='POST': return HttpResponseNotAllowed(['POST'])
-    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     try: payload=json.loads(request.body)
     except (ValueError,UnicodeDecodeError): raise service.WorksheetError('입력 형식이 잘못되었습니다.') from None
     return JsonResponse({'suggestion':service.rewrite_caption(request.user,worksheet_id,payload)})
@@ -100,7 +104,7 @@ def rewrite(request,worksheet_id):
 @login_required
 def image(request,worksheet_id,image_id):
     if request.method!='GET': return HttpResponseNotAllowed(['GET'])
-    picture=get_object_or_404(WorksheetImage,pk=image_id,worksheet_id=worksheet_id,worksheet__owner=request.user,owner=request.user)
+    picture=get_object_or_404(WorksheetImage,pk=image_id,worksheet_id=worksheet_id,worksheet__owner=request.user,owner=request.user,worksheet__preparation__deleted_at__isnull=True)
     data=bytes(picture.display_bytes)
     if hashlib.sha256(data).hexdigest()!=picture.display_hash: return HttpResponse('이미지 무결성 확인 실패',status=503)
     response=HttpResponse(data,content_type='image/png')
@@ -112,7 +116,7 @@ def image(request,worksheet_id,image_id):
 @login_required
 def preview(request,worksheet_id):
     if request.method!='GET': return HttpResponseNotAllowed(['GET'])
-    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     data=service.snapshot(sheet)
     return render(request,'worksheets/preview.html',{'worksheet':sheet,'snapshot':data,'steps':service.view_steps(data),
         'approval_token':service.review_token(sheet,data),'approvals':sheet.approvals.all()})
@@ -122,9 +126,12 @@ def preview(request,worksheet_id):
 @login_required
 def approve(request,worksheet_id):
     if request.method!='POST': return HttpResponseNotAllowed(['POST'])
-    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     try: result=service.approve(request.user,sheet.pk,request.POST.get('approval_token'))
     except service.WorksheetError as exc:
+        if exc.status == 404:
+            return HttpResponse('자료를 찾지 못했습니다.',status=404)
+        sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
         data=service.snapshot(sheet)
         return render(request,'worksheets/preview.html',{'worksheet':sheet,'snapshot':data,'steps':service.view_steps(data),
             'approval_token':service.review_token(sheet,data),'approvals':sheet.approvals.all(),'error':str(exc)},status=exc.status)
@@ -136,7 +143,7 @@ def approve(request,worksheet_id):
 @login_required
 def approved(request,worksheet_id,approval_id):
     if request.method!='GET': return HttpResponseNotAllowed(['GET'])
-    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user)
+    sheet=get_object_or_404(Worksheet,pk=worksheet_id,owner=request.user,preparation__deleted_at__isnull=True)
     final=get_object_or_404(WorksheetApproval,pk=approval_id,worksheet=sheet)
     if service.material_hash(final.snapshot)!=final.content_hash:
         return HttpResponse('확정본 무결성 확인 실패',status=503)

@@ -1,6 +1,35 @@
+/* Only active drawing surfaces capture touch. Navigation retains pan/pinch. */
+.drawing-tools{position:sticky;top:6px;z-index:6;display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:#fff;border:1px solid var(--line);margin-bottom:8px}
+.drawing-tools button{width:auto;min-height:44px;padding:6px 9px;font-size:14px;margin:0}
+.drawing-tools button[aria-pressed=true]{background:var(--green);color:#fff}
+.edit-step .image-stage[data-draw-mode=ellipse],.edit-step .image-stage[data-draw-mode=pen]{touch-action:none}
+.edit-step .image-stage[data-draw-mode=scroll],.edit-step .image-stage[data-draw-mode=target]{touch-action:pan-y pinch-zoom}
+.edit-step .image-stage[data-draw-mode=scroll]{cursor:grab}
+@media print{.drawing-tools{display:none!important}}
 .worksheet-page-step{display:grid;grid-template-columns:minmax(0,1fr)}.worksheet-step-text{display:contents}.worksheet-step-text>h2{grid-row:1;grid-column:1}.worksheet-page-step>.preview-image{grid-row:2;grid-column:1}.worksheet-step-text>.supporting-caption{grid-row:3;grid-column:1}.worksheet-zoom{grid-row:4;grid-column:1;margin:16px 0;max-width:280px}.worksheet-zoom figcaption{font-size:18px;font-weight:700;margin-bottom:8px}.worksheet-zoom svg{display:block;width:100%;aspect-ratio:1;background:var(--surface);border:1px solid var(--line)}.worksheet-viewer-controls input[type=range]{width:110px;min-height:32px}#worksheet-lecture-notice{font-size:13px;flex-basis:100%;text-align:center}
 @media screen{body.worksheet-presenting{margin:0;overflow:hidden;background:#fff}body.worksheet-presenting header,body.worksheet-presenting .footnote,body.worksheet-presenting .worksheet-screen-only,body.worksheet-presenting .card>.notice,body.worksheet-presenting .worksheet-document-title{display:none!important}body.worksheet-presenting main.worksheet-page{width:100%;max-width:none;margin:0;padding:0}body.worksheet-presenting .worksheet-page>.card{padding:0;border:0;box-shadow:none;border-radius:0}body.worksheet-presenting #worksheet-viewer-controls{display:flex!important;position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;border-radius:0;padding:10px;gap:10px;box-sizing:border-box}body.worksheet-presenting .worksheet-document{height:calc(100dvh - var(--lecture-controls-height,120px));scroll-margin:0}body.worksheet-presenting .worksheet-page-step{height:100%;box-sizing:border-box;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);grid-template-rows:minmax(0,1fr);gap:28px;padding:24px;margin:0;border:0}body.worksheet-presenting .preview-image{grid-column:1;grid-row:1;max-width:100%;align-self:center;justify-self:center;margin:0}body.worksheet-presenting .worksheet-step-text{display:flex;flex-direction:column;justify-content:center;justify-content:safe center;grid-column:2;grid-row:1;min-width:0;min-height:0;overflow:auto;padding:0 10px}body.worksheet-presenting .worksheet-step-text>*{flex-shrink:0}body.worksheet-presenting .worksheet-page-step h2{font-size:clamp(56px,calc(88px * var(--lecture-scale,1)),160px);line-height:1.4;margin:0 0 24px}body.worksheet-presenting .supporting-caption{font-size:clamp(40px,calc(56px * var(--lecture-scale,1)),96px);line-height:1.65;margin:0 0 18px}body.worksheet-presenting .worksheet-zoom{width:min(28vh,280px);max-width:100%}}
-@media screen and (max-width:750px){body.worksheet-presenting .worksheet-page-step{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px}body.worksheet-presenting .worksheet-step-text{grid-column:1;grid-row:2}body.worksheet-presenting .worksheet-page-step h2{font-size:calc(60px * var(--lecture-scale,1))}body.worksheet-presenting .supporting-caption{font-size:calc(44px * var(--lecture-scale,1))}}
+/* Mobile lecture prioritizes the authentic image; desktop/print remain unchanged. */
+@media screen and (max-width:750px), screen and (max-width:950px) and (max-height:500px){
+ body.worksheet-presenting .worksheet-page-step{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:12px}
+ body.worksheet-presenting .worksheet-step-text{grid-column:1;grid-row:2;max-height:30dvh;padding:0 2px}
+ body.worksheet-presenting .worksheet-page-step h2{font-size:calc(26px * var(--lecture-scale,1));line-height:1.4;margin:0 0 8px}
+ body.worksheet-presenting .supporting-caption{font-size:calc(18px * var(--lecture-scale,1));line-height:1.55;margin:0 0 4px}
+ body.worksheet-presenting #worksheet-viewer-controls{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"prev page next exit" "font font font zoom" "notice notice notice notice";gap:6px;padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+ body.worksheet-presenting #worksheet-viewer-controls>button{min-width:0;min-height:44px;padding:6px 4px;font-size:13px;white-space:nowrap;margin:0}
+ body.worksheet-presenting #worksheet-step-prev{grid-area:prev}
+ body.worksheet-presenting #worksheet-step-position{grid-area:page;min-width:0;font-size:13px}
+ body.worksheet-presenting #worksheet-step-next{grid-area:next}
+ body.worksheet-presenting #worksheet-lecture-start{grid-area:exit}
+ body.worksheet-presenting #worksheet-font-control{grid-area:font;font-size:12px;gap:5px;min-width:0;justify-content:center;white-space:nowrap}
+ body.worksheet-presenting #worksheet-font-scale{width:64px;min-width:0}
+ body.worksheet-presenting #worksheet-font-value{font-size:12px}
+ body.worksheet-presenting #worksheet-target-zoom{grid-area:zoom;font-size:12px}
+ body.worksheet-presenting #worksheet-lecture-notice{grid-area:notice;font-size:11px;line-height:1.4}
+}
+@media screen and (max-width:950px) and (max-height:500px) and (orientation:landscape){
+ body.worksheet-presenting .worksheet-page-step{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ body.worksheet-presenting .worksheet-step-text{grid-column:2;grid-row:1;max-height:100%}
+}
 @media print{.worksheet-zoom{display:none!important}}
 .worksheet-viewer-controls button.secondary:hover,.worksheet-viewer-controls button.secondary[aria-pressed=true]{background:var(--green);color:#fff}
 .worksheet-viewer-controls{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:none}.worksheet-viewer-controls button{width:auto;font-size:16px;min-height:44px;padding:8px 14px}.worksheet-viewer-controls label{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}.worksheet-viewer-controls select{width:auto;max-width:130px;font-size:16px;padding:8px}.worksheet-viewer-controls strong{min-width:62px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}.worksheet-document{scroll-margin-top:150px;touch-action:pan-y pinch-zoom}.worksheet-document:focus-visible{outline:2px solid var(--green);outline-offset:4px}

@@ -90,7 +90,7 @@ class PreparationBrowserTests(LiveServerTestCase):
             await page.get_by_role('link', name='강의 준비로 이동').click()
             await page.get_by_role('link', name='다음 강의 준비', exact=True).click()
             await page.locator('[name=lesson_date]').fill('2026-12-09')
-            await page.locator('[name=start_time]').fill('11:00')
+            await page.locator('[name=start_time]').select_option('11:00')
             await page.locator('[name=duration_minutes]').fill('60')
             await page.locator('[name=topic]').fill('사진 촬영 강의')
             await page.screenshot(path=str(output / 'initial-form-desktop.png'), full_page=True)

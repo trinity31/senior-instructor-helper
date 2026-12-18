@@ -32,10 +32,11 @@
   function showZoom(){
    slides.forEach(slide=>slide.querySelector('.worksheet-zoom').hidden=true);
    const slide=slides[current],source=slide.querySelector('.preview-image svg'),box=slide.querySelector('.worksheet-zoom');
-   zoomButton.hidden=!presenting;zoomButton.disabled=!source;zoomButton.setAttribute('aria-pressed',String(zoomed));
-   if(!presenting||!zoomed||!source)return;
+   const circle=source?.querySelector('.primary-marker');
+   zoomButton.hidden=!presenting;zoomButton.disabled=!circle;zoomButton.setAttribute('aria-pressed',String(zoomed&&!!circle));
+   if(!presenting||!zoomed||!circle)return;
    if(!box.querySelector('svg')){
-    const w=source.viewBox.baseVal.width,h=source.viewBox.baseVal.height,circle=source.querySelector('circle');
+    const w=source.viewBox.baseVal.width,h=source.viewBox.baseVal.height;
     const x=Number(circle.getAttribute('cx')),y=Number(circle.getAttribute('cy')),r=Number(circle.getAttribute('r'));
     const url=new URL(slide.querySelector('.preview-image img').src,location.href);
     if(url.origin!==location.origin||![w,h,x,y,r].every(Number.isFinite)||w<=0||h<=0)return;
@@ -52,7 +53,7 @@
   function setLecture(value){
    presenting=value;document.body.classList.toggle('worksheet-presenting',value);
    lectureStart.textContent=value?'강의 종료':'강의 시작';lectureStart.setAttribute('aria-pressed',String(value));
-   fontControl.hidden=!value;notice.hidden=!value;toggle.hidden=value;
+   fontControl.hidden=!value;notice.hidden=!value;toggle.hidden=value;jump.parentElement.hidden=value;
    notice.textContent=value?'자동으로 넘어가지 않습니다. ← → 이동 · Esc 종료':'';
    if(value){restoreAll=all;all=false;}else{
     all=restoreAll;zoomed=false;
@@ -97,8 +98,9 @@
     const scale=Math.max(.8,Math.min(1.6,Number(fontScale.value)/100));
     document.documentElement.style.setProperty('--lecture-scale',String(scale));
     document.getElementById('worksheet-font-value').textContent=`${Math.round(scale*100)}%`;
+    requestAnimationFrame(layoutLecture);
    });
-   zoomButton.addEventListener('click',()=>{zoomed=!zoomed;showZoom();});
+   zoomButton.addEventListener('click',()=>{zoomed=!zoomed;showZoom();requestAnimationFrame(layoutLecture);});
    document.addEventListener('keydown',event=>{
     if(!presenting||event.isComposing||event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key==='Escape'){event.preventDefault();setLecture(false);return;}
@@ -139,9 +141,62 @@
  const csrf=root.querySelector('[name=csrfmiddlewaretoken]').value;
  // Transient per-step/source attempts survive DOM renders, never page storage.
  const rewriteAttempts=new Map();
+ const modes=new Map(),histories=new Map();
+ const drawingError='그림이 너무 많거나 형식이 잘못되었습니다. 그림을 줄여 다시 시도해 주세요. 현재 입력은 유지됩니다.';
+ const bytes=value=>new TextEncoder().encode(value).length;
+ let gesture=null;
+ function cancelGesture(){
+  if(!gesture)return;
+  const old=gesture;gesture=null;
+  if(old.stage.hasPointerCapture(old.id))old.stage.releasePointerCapture(old.id);
+  paint(old.card,old.step);
+ }
+ window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.isPrimary)cancelGesture();},{passive:true});
+ function savePayload(){return {title:title.value,revision:data.revision,steps:data.steps.map(s=>({id:s.id,heading:s.heading,caption:s.caption,marker:s.marker,drawings:s.drawings||[]}))};}
+ function withinBudget(step,marks){
+  const rows=data.steps.map(s=>s.id===step.id?marks:(s.drawings||[]));
+  if(marks.length>24||bytes(JSON.stringify(rows))>48*1024)return false;
+  const payload=savePayload();payload.steps.find(s=>s.id===step.id).drawings=marks;
+  return bytes(JSON.stringify(payload))<=128*1024;
+ }
+ function commitDrawings(card,step,marks){
+  if(busy)return;
+  if(!withinBudget(step,marks)){say(drawingError);paint(card,step);return;}
+  const history=histories.get(step.id)||[];
+  history.push(structuredClone(step.drawings||[]));if(history.length>25)history.shift();histories.set(step.id,history);
+  step.drawings=marks;paint(card,step);changed();
+ }
+ // Iterative RDP retains endpoints and sharp check corners, never truncates.
+ function simplify(points){
+  const keep=new Set([0,points.length-1]),ranges=[[0,points.length-1]];
+  while(ranges.length){
+   const [a,b]=ranges.pop(),start=points[a],end=points[b],dx=end[0]-start[0],dy=end[1]-start[1],den=dx*dx+dy*dy;
+   let furthest=-1,maximum=.0015*.0015;
+   for(let i=a+1;i<b;i++){
+    const p=points[i],t=den?clamp(((p[0]-start[0])*dx+(p[1]-start[1])*dy)/den):0;
+    const d=(p[0]-start[0]-t*dx)**2+(p[1]-start[1]-t*dy)**2;
+    if(d>maximum){maximum=d;furthest=i;}
+   }
+   if(furthest>=0){keep.add(furthest);ranges.push([a,furthest],[furthest,b]);}
+  }
+  return [...keep].sort((a,b)=>a-b).map(i=>points[i]);
+ }
+ function primitive(svg,shape,step){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',shape.kind==='ellipse'?'ellipse':'polyline');
+  node.setAttribute('class',shape.kind==='ellipse'?'drawing-ellipse':'drawing-pen');
+  const attrs=shape.kind==='ellipse'?{cx:shape.x*step.width,cy:shape.y*step.height,rx:shape.rx*step.width,ry:shape.ry*step.height}:
+   {points:shape.points.map(p=>`${p[0]*step.width},${p[1]*step.height}`).join(' ')};
+  Object.entries({...attrs,fill:'none',stroke:'#e92323','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'}).forEach(([k,v])=>node.setAttribute(k,String(v)));
+  svg.append(node);
+ }
+ function pendingShape(g){
+  if(g.mode==='pen')return {kind:'pen',points:g.points};
+  const a=g.points[0],b=g.points[g.points.length-1];
+  return {kind:'ellipse',x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,rx:Math.abs(a[0]-b[0])/2,ry:Math.abs(a[1]-b[1])/2};
+ }
  function say(message){status.textContent=message;}
  function changed(){dirty=true;say('미저장 변경 사항이 있습니다. 저장해 주세요.');}
- function setBusy(value){busy=value;root.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=value);
+ function setBusy(value){if(value)cancelGesture();busy=value;root.querySelectorAll('input,textarea,button').forEach(e=>e.disabled=value);
   if(!value)list.querySelectorAll('.edit-step').forEach((card,index)=>{
    card.querySelector('.move-up').disabled=index===0;
    card.querySelector('.move-down').disabled=index===data.steps.length-1;
@@ -150,13 +205,19 @@
  function clamp(n){return Math.max(0,Math.min(1,n));}
  function paint(card,step){
   const svg=card.querySelector('svg'); svg.setAttribute('viewBox',`0 0 ${step.width} ${step.height}`);
-  svg.toggleAttribute('hidden',!step.marker);
-  if(step.marker)svg.querySelectorAll('circle').forEach(c=>{
-   c.setAttribute('cx',String(step.marker.x*step.width));c.setAttribute('cy',String(step.marker.y*step.height));
-   c.setAttribute('r',String(step.marker.r*step.width));
+  const pending=gesture?.step===step&&gesture.mode!=='target'?pendingShape(gesture):null;
+  svg.toggleAttribute('hidden',!step.marker&&!step.drawings?.length&&!pending);
+  svg.querySelectorAll('.marker-halo,.marker-circle').forEach(c=>{
+   c.style.display=step.marker?'':'none';
+   if(step.marker){c.setAttribute('cx',String(step.marker.x*step.width));c.setAttribute('cy',String(step.marker.y*step.height));
+    c.setAttribute('r',String(step.marker.r*step.width));}
   });
+  svg.querySelectorAll('.drawing-ellipse,.drawing-pen').forEach(n=>n.remove());
+  (step.drawings||[]).forEach(shape=>primitive(svg,shape,step));
+  if(pending)primitive(svg,pending,step);
  }
  function render(){
+  cancelGesture();
   list.replaceChildren();
   data.steps.forEach((step,index)=>{
    const card=template.content.firstElementChild.cloneNode(true);card.dataset.stepId=step.id;
@@ -187,13 +248,65 @@
    });
    const size=card.querySelector('.marker-size');size.value=String((step.marker?.r||.06)*100);
    const stage=card.querySelector('.image-stage');
+   let suppressClick=false;
+   function mode(){return modes.get(step.id)||'target';}
+   function syncMode(){
+    stage.dataset.drawMode=mode();
+    card.querySelectorAll('.drawing-mode').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode())));
+   }
+   card.querySelectorAll('.drawing-mode').forEach(button=>button.addEventListener('click',()=>{
+    if(busy)return;cancelGesture();modes.set(step.id,button.dataset.mode);syncMode();
+   }));
+   card.querySelector('.drawing-clear').addEventListener('click',()=>{if(busy)return;cancelGesture();commitDrawings(card,step,[]);});
+   card.querySelector('.drawing-undo').addEventListener('click',()=>{
+    if(busy)return;cancelGesture();const history=histories.get(step.id);
+    if(!history?.length){say('되돌릴 그림이 없습니다.');return;}
+    const previous=history[history.length-1];if(!withinBudget(step,previous)){say(drawingError);return;}
+    step.drawings=history.pop();paint(card,step);changed();
+   });
+   function point(e){const box=image.getBoundingClientRect();return [clamp((e.clientX-box.left)/box.width),clamp((e.clientY-box.top)/box.height)].map(n=>Math.round(n*100000)/100000);}
+   stage.addEventListener('pointerdown',e=>{
+    if(busy||mode()==='scroll'||!e.isPrimary||e.button!==0){cancelGesture();return;}
+    const box=image.getBoundingClientRect();if(!box.width||!box.height)return;
+    cancelGesture();suppressClick=false;
+    gesture={id:e.pointerId,stage,card,step,mode:mode(),points:[point(e)],overflow:false,startX:e.clientX,startY:e.clientY,moved:false};
+    stage.setPointerCapture(e.pointerId);
+   });
+   function sample(e){
+    const g=gesture;if(!g||g.id!==e.pointerId)return;
+    if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)>5)g.moved=true;
+    const p=point(e),last=g.points[g.points.length-1];
+    if(p[0]===last[0]&&p[1]===last[1])return;
+    if(g.points.length>=2048){g.overflow=true;return;}
+    g.points.push(p);
+   }
+   stage.addEventListener('pointermove',e=>{if(busy)return;if(gesture?.id===e.pointerId){sample(e);paint(card,step);}});
+   stage.addEventListener('pointerup',e=>{
+    if(busy||!gesture||gesture.id!==e.pointerId)return;
+    sample(e);const g=gesture;gesture=null;suppressClick=g.moved||g.mode!=='target';
+    if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId);
+    if(g.mode==='target'){paint(card,step);return;}
+    let shape=pendingShape(g);
+    if(g.mode==='pen')shape.points=simplify(g.points);
+    if(g.overflow||(shape.kind==='pen'&&shape.points.length>128)){paint(card,step);say(drawingError);return;}
+    if(!g.moved||(shape.kind==='ellipse'&&(shape.rx<.001||shape.ry<.001))){paint(card,step);return;}
+    // Quantize parametric centers/radii together without rounding outside bounds.
+    if(shape.kind==='ellipse'){
+     for(const key of ['x','y'])shape[key]=Math.round(shape[key]*100000)/100000;
+     for(const key of ['rx','ry'])shape[key]=Math.floor(shape[key]*100000)/100000;
+    }
+    commitDrawings(card,step,[...(step.drawings||[]),shape]);
+   });
+   for(const name of ['pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{if(gesture?.id===e.pointerId){suppressClick=true;cancelGesture();}});
    stage.addEventListener('click',event=>{
-    if(busy)return;const box=image.getBoundingClientRect();if(!box.width||!box.height)return;
+    if(busy||mode()!=='target'||suppressClick){suppressClick=false;return;}
+    const box=image.getBoundingClientRect();if(!box.width||!box.height)return;
     step.marker={x:clamp((event.clientX-box.left)/box.width),y:clamp((event.clientY-box.top)/box.height),r:Number(size.value)/100};
     paint(card,step);changed();
    });
+   syncMode();
    stage.addEventListener('keydown',event=>{
-    if(busy||!['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+    if(busy||mode()!=='target'||!['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
     event.preventDefault();step.marker ||= {x:.5,y:.5,r:Number(size.value)/100};
     const delta=event.shiftKey ? 0.05 : 0.01;
     if(event.key==='ArrowLeft')step.marker.x=clamp(step.marker.x-delta);
@@ -233,8 +346,10 @@
  }
  async function save(){
   data.title=title.value;
-  const payload={title:data.title,revision:data.revision,steps:data.steps.map(s=>({id:s.id,heading:s.heading,caption:s.caption,marker:s.marker}))};
-  const result=await post(root.dataset.saveUrl,JSON.stringify(payload),true);
+  const payload=savePayload();
+  const body=JSON.stringify(payload);
+  if(bytes(body)>128*1024||bytes(JSON.stringify(payload.steps.map(s=>s.drawings)))>48*1024)throw new Error(drawingError);
+  const result=await post(root.dataset.saveUrl,body,true);
   // Carry only the saved source's attempt to the server-normalized caption.
   result.steps.forEach(step=>{
    const source=payload.steps.find(s=>s.id===step.id);if(!source)return;
