@@ -1,0 +1,25 @@
+/* 수업공방: shared visual tokens. */
+:root{
+  --bg:#f6f3ec;          /* DS paper: 페이지 바탕 */
+  --paper:#fffdf8;       /* DS sheet: 시트·카드 면 */
+  --ink:#1b1d1a;         /* DS ink */
+  --muted:#565951;       /* DS ink-muted */
+  --line:#d8d2c3;        /* DS rule: 괘선 */
+  --rule-strong:#1b1d1a; /* 표·목록 맨 윗줄 2px */
+  --green:#1f5a3f;       /* 브랜드: 주요 버튼, 분(分) 숫자 */
+  --on-green:#fff;
+  --soft:#e2eadf;        /* DS green-tint: 일러스트 면 전용 */
+  --redpen:#c23d1a;      /* 빨간펜 동그라미 전용 */
+  --highlight:#f3dc7a;   /* 형광펜 띠 */
+  --warm:#f7eacf;        /* 안내 상자(.notice, .warm) */
+  --sheet-offset:3px 3px 0 var(--line);
+  --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+  --sans:"Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
+  --input-rule:#928a78;
+  --error-ink:#8b2922;
+  --error-paper:#f8e9e5;
+  --corner:4px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-6:24px;
+}

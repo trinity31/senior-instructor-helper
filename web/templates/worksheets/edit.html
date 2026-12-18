@@ -2,7 +2,7 @@
 {% block title %}{{ worksheet.title }} · 실습지 편집{% endblock %}
 {% block main_class %}worksheet-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% url 'worksheet_css' %}"><script src="{% url 'worksheet_js' %}" defer></script>{% endblock %}
-{% block content %}<a class="back-link" href="{% url 'worksheets' %}"><span aria-hidden="true">←</span> 실습지 목록</a><p class="eyebrow">SCREENSHOT WORKSHEET</p><h1>그림 실습지 만들기</h1><a class="button" target="_blank" rel="noopener" href="{% url 'sheet_notes' worksheet.pk %}">수업 복기</a>{% if worksheet.preparation_id %}<div class="form-links"><a href="{% url 'member_preparation' worksheet.preparation_id %}">강의 준비 대화</a></div>{% endif %}
+{% block content %}<a class="back-link" href="{% url 'worksheets' %}"><span aria-hidden="true">←</span> 실습지 목록</a><p class="eyebrow">SCREENSHOT WORKSHEET</p><h1>그림 실습지 만들기</h1><a class="button secondary" target="_blank" rel="noopener" href="{% url 'sheet_notes' worksheet.pk %}">수업 복기</a>{% if worksheet.preparation_id %}<div class="form-links"><a href="{% url 'member_preparation' worksheet.preparation_id %}">강의 준비 대화</a></div>{% endif %}
 <p class="notice">① 화면 업로드 → ② 누를 곳 클릭 → ③ 설명 입력 → ④ 미리보기·승인<br>이름·계정·알림 등 개인정보를 가린 실제 화면 캡처를 올려 주세요. 이미지 업로드·표시·수동 편집에는 AI 사용료가 없습니다.</p>
 <div id="worksheet-editor" data-upload-url="{% url 'worksheet_upload' worksheet.pk %}" data-save-url="{% url 'worksheet_save' worksheet.pk %}" data-rewrite-url="{% url 'worksheet_rewrite' worksheet.pk %}" data-preview-url="{% url 'worksheet_preview' worksheet.pk %}">
 <form id="worksheet-csrf">{% csrf_token %}</form>{{ data|json_script:'worksheet-data' }}
