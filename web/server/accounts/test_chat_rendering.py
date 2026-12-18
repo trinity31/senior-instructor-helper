@@ -74,7 +74,11 @@ class ChatRenderingTests(TestCase):
         self.assertFalse(any(name.lower().startswith('on') for tag, attrs in parser.tags for name in attrs))
         for tag, attrs in parser.tags:
             if 'href' in attrs:
-                self.assertTrue(attrs['href'].startswith('https://'))
+                # Application-authored editor navigation is not a model link.
+                if attrs.get('class') == 'manual-edit-link':
+                    self.assertEqual(attrs['href'], self.url+'edit/')
+                else:
+                    self.assertTrue(attrs['href'].startswith('https://'))
         self.assertIn('외부 이미지 설명', fragment)
         self.assertIn('&lt;script&gt;', fragment)
 

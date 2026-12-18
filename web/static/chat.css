@@ -1,5 +1,19 @@
+/* Interview chat layout. */
+.interview-chat{display:flex;flex-direction:column;gap:18px;margin:24px 0 12px;min-width:0}
+.interview-chat .chat-message--assistant{width:fit-content;max-width:92%}
+.interview-chat .chat-message--user{min-width:0;max-width:85%}
+.interview-chat .message-bubble{padding:12px 16px;white-space:normal}
+#interview .interview-actions{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 0 18px}
+#interview .interview-options{display:flex;flex-wrap:wrap;gap:8px}
+#interview button{width:auto;max-width:100%;min-height:44px;margin:0;padding:8px 13px;overflow-wrap:anywhere;font-size:15px}
+#interview .interview-composer{display:flex;gap:8px;align-items:flex-end}
+#interview #answer{flex:1;min-width:0;min-height:54px;margin:0;max-width:100%;font-size:16px}
+#interview button[value=answer]{flex:none;white-space:nowrap}
+#interview [hidden]{display:none!important}
 /* Conversation-only presentation. Authentication and scheduling screens retain their layout. */
 main.conversation-page{max-width:1040px}
+#lesson-body{display:block;width:100%;min-width:0;max-width:100%;min-height:60vh;resize:vertical;font-size:17px;line-height:1.75}
+.manual-preview{margin:24px 0;font-size:17px;line-height:1.85;overflow-wrap:anywhere}
 .approval-summary{padding:18px 20px;background:var(--selected);border:1px solid var(--line);border-radius:12px;margin:20px 0;line-height:1.7}
 .approval-summary>a{margin-left:14px;font-size:15px}
 .approval-summary p{font-size:15px;margin:8px 0 0}

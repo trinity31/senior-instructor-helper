@@ -24,6 +24,99 @@ class ReferenceDesignTests(LiveServerTestCase):
         self.client.force_login(self.user)
         self.cookie=self.client.cookies[settings.SESSION_COOKIE_NAME].value
 
+    async def test_workspace_composition_and_responsive_form_preserve_actions(self):
+        out=Path(settings.BASE_DIR)/'evidence/workspace-redesign';out.mkdir(parents=True,exist_ok=True)
+        sheet=await Worksheet.objects.aget(owner=self.user)
+        posts=[];errors=[]
+        with patch('deploy.native_runner.generate',side_effect=AssertionError('Design inspection must never generate')) as generate:
+            async with async_playwright() as pw:
+                browser=await pw.chromium.launch(headless=True)
+                try:
+                    context=await browser.new_context()
+                    await context.add_cookies([{'name':settings.SESSION_COOKIE_NAME,'value':self.cookie,'url':self.live_server_url}])
+                    page=await context.new_page()
+                    page.on('request',lambda r:posts.append(r.url) if r.method=='POST' else None)
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    for name,path in [('lessons','/prepare/'),('new','/prepare/new/'),('conversation',f'/prepare/{self.prep.pk}/'),('worksheets','/worksheets/'),('editor',f'/worksheets/{sheet.pk}/edit/'),('key','/prepare/key/'),('account','/home/')]:
+                        await page.goto(self.live_server_url+path)
+                        await page.evaluate('document.fonts.ready')
+                        for width in [1280,390,320]:
+                            await page.set_viewport_size({'width':width,'height':900})
+                            await page.screenshot(path=str(out/(name+'-'+str(width)+'.png')),full_page=True)
+                            self.assertTrue(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(name,width))
+                            header=await page.locator('body > header').bounding_box()
+                            main=await page.locator('main').bounding_box()
+                            if width==1280:
+                                self.assertEqual(await page.locator('body > header').evaluate('e=>getComputedStyle(e).position'),'fixed')
+                                self.assertGreaterEqual(header['height'],890)
+                                self.assertLessEqual(header['width'],240)
+                                self.assertGreaterEqual(main['x'],header['width'])
+                            else:
+                                self.assertLess(header['height'],200)
+                                self.assertGreaterEqual(main['y'],header['y']+header['height'])
+                            self.assertEqual(await page.locator('header nav a').count(),4)
+                            if name=='new':
+                                fields=[await page.locator('[name='+f+']').bounding_box() for f in ['lesson_date','start_time','duration_minutes']]
+                                if width==1280:
+                                    self.assertAlmostEqual(fields[0]['y'],fields[1]['y'],delta=2)
+                                    self.assertAlmostEqual(fields[1]['y'],fields[2]['y'],delta=2)
+                                else:self.assertGreater(fields[1]['y'],fields[0]['y']+fields[0]['height'])
+                                self.assertEqual(await page.locator('[name=start_time] option').count(),24)
+                                await page.locator('[name=start_time]').select_option('20:00')
+                                self.assertGreaterEqual(await page.locator('[name=start_time]').evaluate('e=>parseFloat(getComputedStyle(e).fontSize)'),17)
+                                self.assertEqual(await page.locator('input[name=request_id]').count(),1)
+                                self.assertEqual(await page.locator('input[name=csrfmiddlewaretoken]').count(),1)
+                            if name=='conversation':
+                                self.assertEqual(await page.locator('[name=message]').count(),1)
+                                await page.locator('[name=message]').fill('아직 보내지 않은 디자인 확인용 요청')
+                                await page.locator('#preparation-turns').evaluate('e=>e.scrollTop=e.scrollHeight')
+                                self.assertEqual(await page.locator('[name=message]').input_value(),'아직 보내지 않은 디자인 확인용 요청')
+                                if width==1280:
+                                    send=await page.locator('.chat-composer button[type=submit]').bounding_box()
+                                    self.assertLessEqual(send['y']+send['height'],900)
+                                    self.assertEqual(await page.locator('#preparation-turns').get_attribute('tabindex'),'0')
+                    self.assertEqual(posts,[]);self.assertEqual(errors,[])
+                    generate.assert_not_called()
+                finally:await browser.close()
+
+    async def test_start_time_select_is_readable_and_preserves_half_hour_values(self):
+        out=Path(settings.BASE_DIR)/'evidence/start-time-picker';out.mkdir(parents=True,exist_ok=True)
+        expected=[{'value':'','text':'시작 시간을 선택하세요'}]+[
+            {'value':f'{minute//60:02d}:{minute%60:02d}','text':f'{minute//60}:{minute%60:02d}'}
+            for minute in range(9*60,20*60+1,30)]
+        posts=[]
+        with patch('deploy.native_runner.generate',side_effect=AssertionError('Picker inspection must never generate')) as generate:
+            async with async_playwright() as pw:
+                browser=await pw.chromium.launch(headless=True)
+                try:
+                    context=await browser.new_context()
+                    await context.add_cookies([{'name':settings.SESSION_COOKIE_NAME,'value':self.cookie,'url':self.live_server_url}])
+                    page=await context.new_page()
+                    page.on('request',lambda r:posts.append(r.url) if r.method=='POST' else None)
+                    await page.goto(self.live_server_url+'/prepare/new/')
+                    picker=page.get_by_label('시작 시각:',exact=True)
+                    self.assertEqual(await picker.evaluate('(el)=>el.tagName'),'SELECT')
+                    self.assertEqual(await picker.locator('option').evaluate_all('(items)=>items.map(el=>({value:el.value,text:el.textContent}))'),expected)
+                    self.assertEqual(await picker.input_value(),'')
+                    for width in [390,1280]:
+                        await page.set_viewport_size({'width':width,'height':900})
+                        for value in ['09:00','09:30','18:30','19:00','19:30','20:00']:
+                            await picker.select_option(value)
+                            self.assertEqual(await picker.input_value(),value)
+                        await picker.focus()
+                        await picker.press('ArrowUp')
+                        self.assertEqual(await picker.input_value(),'19:30')
+                        metrics=await picker.evaluate('(el)=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})')
+                        date_box=await page.locator('[name=lesson_date]').bounding_box()
+                        self.assertAlmostEqual(metrics['width'],date_box['width'],delta=1)
+                        self.assertGreaterEqual(metrics['height'],50)
+                        self.assertGreaterEqual(metrics['font'],17)
+                        self.assertTrue(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                        await page.screenshot(path=str(out/('start-time-'+str(width)+'.png')),full_page=True)
+                    self.assertEqual(posts,[])
+                    generate.assert_not_called()
+                finally:await browser.close()
+
     async def test_list_creation_and_back_navigation_are_consistent(self):
         out=Path(settings.BASE_DIR)/'evidence/navigation-ux';out.mkdir(parents=True,exist_ok=True)
         posts=[]

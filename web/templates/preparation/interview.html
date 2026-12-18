@@ -1,0 +1,37 @@
+<div class="form-links"><a href="{% url 'member_preparation_delete' preparation.pk %}">삭제</a></div>
+<p class="notice">{{ selected_start|date:'Y.m.d H:i' }} · {{ preparation.lecture_context.duration_minutes }}분 {{ preparation.lecture_context.location }} {{ preparation.lecture_context.class_name }}</p>
+{% if research and research.status != 'ready' %}
+{% if research.status == 'pending' %}<p class="notice" role="status">웹에서 공식 자료를 확인하고 있습니다. 잠시 뒤 수업을 다시 열어 주세요.</p>
+{% else %}<p class="notice" role="alert">공식 자료를 확인하지 못했습니다. 확인되지 않은 정보로 질문이나 강의안을 만들지 않습니다.</p>
+{% if research.reason == 'key' %}<p><a href="{% url 'member_key' %}">내 OpenAI API 키 확인</a></p>{% endif %}
+<form method="post" data-preparation-submit="웹에서 공식 자료를 다시 확인하고 있습니다" action="{% url 'member_send' preparation.pk %}">{% csrf_token %}
+<input type="hidden" name="attempt" value="{{ research.attempt }}"><button type="submit" name="action" value="research_retry">자료 다시 검색하기</button><output data-submit-status class="preparation-wait" hidden role="status"><progress aria-label="처리 중"></progress> <span></span></output></form>
+<script src="{% url 'preparation_js' %}?wait=1" defer></script>{% endif %}
+{% else %}
+<section class="interview-chat" aria-label="강의 준비 대화">
+<div class="chat-message chat-message--assistant"><div class="message-label">강의 준비 도우미</div><p class="message-bubble">{{ first }}</p></div>
+{% for turn in turns %}{% if turn.status == 'succeeded' %}
+<div class="chat-message chat-message--user"><div class="message-label">나의 답변</div><p class="message-bubble">{{ turn.display_answer|linebreaksbr }}</p></div>
+<div class="chat-message chat-message--assistant"><div class="message-label">{% if turn.interview_summary %}대화 요약{% else %}강의 준비 도우미{% endif %}</div><p class="message-bubble">{{ turn.display_question|default:turn.assistant_text|linebreaksbr }}</p></div>
+{% endif %}{% endfor %}
+{% if next_question %}<div class="chat-message chat-message--assistant"><div class="message-label">강의 준비 도우미</div><p class="message-bubble">{{ next_question }}</p></div>{% endif %}
+</section>
+{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+{% if has_running %}<p role="status" data-running-interview><progress></progress> {% if running_generation %}생성중입니다{% else %}답변을 준비하고 있습니다{% endif %}</p>
+{% elif key_registered %}
+<form method="post" id="interview" data-preparation-submit="답변을 준비하고 있습니다" action="{% url 'member_send' preparation.pk %}">{% csrf_token %}
+<input type="hidden" name="request_id" value="{{ request_id }}">
+<div class="interview-actions">
+{% if choices %}<div class="interview-options" role="group" aria-label="답변 선택지">
+{% for index, label in choices %}<button class="secondary" type="submit" name="choice" value="{{ index }}" formnovalidate>{{ label }}</button>{% endfor %}
+</div>{% endif %}
+<button class="secondary" type="submit" name="action" value="generate" data-wait-label="생성중입니다" formnovalidate>대화 내용으로 강의안 생성하기</button>
+</div>
+<label for="answer">답변 {{ number }}</label>
+<div class="interview-composer"><textarea class="chat-input" id="answer" name="message" rows="2" required maxlength="3000" placeholder="답변을 입력해 주세요" aria-describedby="interview-hint">{{ draft }}</textarea>
+<button type="submit" name="action" value="answer">답변 보내기</button></div>
+<p class="muted" id="interview-hint">Enter로 전송 · Shift+Enter로 줄바꿈. 답변에 사실 확인이 필요하면 공식 자료를 추가 검색합니다. 답변·검색·생성에는 본인의 OpenAI API 사용료가 발생할 수 있습니다.</p>
+<output data-submit-status class="preparation-wait" hidden role="status"><progress aria-label="처리 중"></progress> <span></span></output>
+</form>{% else %}<a href="{% url 'member_key' %}">대화하려면 내 API 키 등록</a>{% endif %}
+<script src="{% url 'preparation_js' %}?wait=1" defer></script>
+{% endif %}

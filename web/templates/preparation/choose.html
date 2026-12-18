@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}강의안 만들기{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'member_preparations' %}">← 수업 목록</a>
+<h1>{% if picking %}다른 강의안 가져오기{% else %}강의안 만들기{% endif %}</h1>
+<p class="notice"><strong>{{ form.topic.value }}</strong><br>{{ form.lesson_date.value }} {{ form.start_time.value }} · {{ form.duration_minutes.value }}분 {{ form.location.value|default:'' }} {{ form.class_name.value|default:'' }}</p>
+<form method="post" data-preparation-submit="강의안을 불러오고 있습니다">{% csrf_token %}{% for field in form %}<input type="hidden" name="{{ field.name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+{% if picking %}
+<p>확정본을 우선 가져오며, 확정본이 없으면 저장한 수정본을 가져옵니다. 원본은 바뀌지 않습니다.</p>
+<input type="hidden" name="mode" value="copy">
+{% for source,token,label in choices %}
+<button type="submit" class="secondary" name="source" value="{{ token }}">{{ source.title }} · {{ label }}<br>{{ source.lecture_context.location }} {{ source.lecture_context.class_name }} {{ source.lecture_context.starts_at|slice:':10' }}</button>
+{% empty %}<p>가져올 강의안이 없습니다. 기존 강의안을 저장하거나 승인해 주세요.</p>{% endfor %}
+{% else %}<button type="submit" name="mode" value="pick">다른 강의안 가져오기</button>
+<p>이전 수업의 강의안 본문만 복사해 직접 수정합니다.</p>{% endif %}
+<output data-submit-status class="preparation-wait" hidden role="status"><progress aria-label="처리 중"></progress> <span></span></output>
+</form>
+<form method="post" data-preparation-submit="웹에서 공식 자료를 확인하고 있습니다">{% csrf_token %}{% for field in form %}<input type="hidden" name="{{ field.name }}" value="{{ field.value|default_if_none:'' }}">{% endfor %}
+<button type="submit" name="mode" value="new">새로 만들기</button>
+<p>첫 질문 전에 웹 검색으로 공식 자료를 우선 확인합니다. 본인의 OpenAI API 키로 검색하며, 강의 주제만 전송되고 검색 비용이 발생할 수 있습니다.</p><output data-submit-status class="preparation-wait" hidden role="status"><progress aria-label="처리 중"></progress> <span></span></output></form>
+<script src="{% url 'preparation_js' %}?wait=1" defer></script>
+{% endblock %}

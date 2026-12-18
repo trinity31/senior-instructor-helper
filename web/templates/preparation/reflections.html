@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load l10n %}
+{% block title %}수업 복기 · 시니어 강사{% endblock %}
+{% block content %}
+<section class="reflection">
+<a href="{{ back }}">← 돌아가기</a>
+<h1>수업 복기{% if action == 'edit' %} 수정{% elif action == 'delete' %} 삭제{% endif %}</h1>
+<h2>{{ topic }}</h2>
+<p>{{ day|date:'Y-m-d' }} {{ lesson_context.location }} {{ lesson_context.class_name }}</p>
+{% if conflict %}<p role="alert">복기 또는 실습지가 변경되어 저장하지 않았습니다. 입력한 내용을 복사한 뒤 다시 열어 주세요.</p>{% endif %}
+{% if action == 'view' %}<div class="form-links"><a href="?action=edit&amp;note={{ note.pk }}">수정</a><a href="?action=delete&amp;note={{ note.pk }}">삭제</a></div>{% endif %}
+<form method="post" action="{{ request.path }}">
+{% csrf_token %}<input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="sheet_revision" value="{{ rev }}">
+{% if create_token and not conflict %}<input type="hidden" name="create_token" value="{{ create_token }}">{% endif %}
+{% if note %}<input type="hidden" name="note" value="{{ note.pk }}"><input type="hidden" name="revision" value="{{ note.revision }}">{% endif %}
+{% if action == 'delete' %}
+<p>{{ note.lesson|linebreaksbr }}</p>{% for step in steps %}{% if step.memo %}<p>{{ step.heading }} · {{ step.memo|linebreaksbr }}</p>{% endif %}{% endfor %}
+<p>수업 전반과 그림별 메모를 모두 삭제합니다. 삭제 후에는 복구할 수 없습니다.</p>
+{% if not conflict %}<button type="submit">복기 삭제</button>{% endif %}
+{% elif action == 'view' %}
+<h3>수업 전반</h3><p>{{ note.lesson|default:'기록 없음'|linebreaksbr }}</p>
+{% else %}
+<p>수업 전반이나 원하는 그림에만 작성해도 됩니다. 강사 본인만 볼 수 있습니다.</p>
+{{ form.non_field_errors }}{{ form.lesson.label_tag }}{{ form.lesson }}{{ form.lesson.errors }}
+{% if not conflict and steps %}<button type="submit">저장</button>{% endif %}
+{% endif %}
+{% if steps and action != 'delete' %}
+<h2>그림 실습지 복기 · {{ sheet.title }}</h2>
+{% for step in steps %}
+<article><h3>{% if step.removed %}실습지에서 제외된 그림{% else %}{{ step.number }}단계{% endif %} · {{ step.heading }}</h3>
+<div class="note-picture"><img loading="lazy" src="{{ step.image_url }}" width="{{ step.width|unlocalize }}" height="{{ step.height|unlocalize }}" alt="{{ step.heading|default:'실습 화면' }}">
+{% if step.marker or step.drawings %}{% localize off %}<svg class="marker-layer" viewBox="0 0 {{ step.width }} {{ step.height }}" aria-hidden="true">{% if step.marker %}<circle class="marker-halo primary-marker" cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="white" stroke-width="8" vector-effect="non-scaling-stroke"></circle><circle class="marker-circle primary-marker" cx="{{ step.cx }}" cy="{{ step.cy }}" r="{{ step.radius }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></circle>{% endif %}{% for shape in step.drawing_primitives %}{% if shape.kind == 'ellipse' %}<ellipse class="drawing-ellipse" cx="{{ shape.cx }}" cy="{{ shape.cy }}" rx="{{ shape.rx }}" ry="{{ shape.ry }}" fill="none" stroke="#e92323" stroke-width="4" vector-effect="non-scaling-stroke"></ellipse>{% else %}<polyline class="drawing-pen" points="{{ shape.points }}" fill="none" stroke="#e92323" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline>{% endif %}{% endfor %}</svg>{% endlocalize %}{% endif %}
+</div>
+{% if step.caption %}<p>{{ step.caption }}</p>{% endif %}
+{% if action == 'view' %}<p>{{ step.memo|default:'기록 없음'|linebreaksbr }}</p>{% else %}{{ step.field.label_tag }}{{ step.field }}{{ step.field.errors }}{% endif %}
+</article>{% endfor %}{% endif %}
+{% if not conflict and action != 'delete' and action != 'view' %}<button type="submit">{% if note %}수정 저장{% else %}복기 저장{% endif %}</button>{% endif %}
+</form>
+{% if action != 'view' and note or conflict %}<a href="{{ request.path }}">기록으로 돌아가기</a>{% endif %}
+</section>
+{% endblock %}

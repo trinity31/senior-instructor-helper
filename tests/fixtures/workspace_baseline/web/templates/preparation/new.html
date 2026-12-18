@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}다음 강의 준비 · 시니어 강사{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'member_preparations' %}"><span aria-hidden="true">←</span> 준비 대화 목록</a>
+<p class="eyebrow">NEXT LESSON</p>
+<h1>다음 강의 준비</h1>
+<p class="lead">날짜와 시간, 주제를 선택하면 바로 강의안 초안을 만듭니다.</p>
+{% if not key_registered %}<p class="notice">시작 전 <a href="{% url 'member_key' %}">본인의 OpenAI API 키를 등록</a>해 주세요.</p>{% endif %}
+<form method="post" action="{% url 'member_preparation_new' %}">{% csrf_token %}{{ form.as_p }}<p class="muted">버튼을 누르면 선택한 조건을 AI에 전송하며 본인의 OpenAI API 사용료가 발생합니다.</p><button type="submit" {% if not key_registered %}disabled{% endif %}>강의안 초안 만들기</button></form>
+<div class="form-links"><a href="{% url 'member_key' %}">내 API 키 {% if key_registered %}관리{% else %}등록{% endif %}</a></div>
+{% endblock %}

@@ -45,7 +45,7 @@ class InitialLessonFormTests(TransactionTestCase):
                                  '본인의 OpenAI API 사용료가 발생합니다.','강의안 초안 만들기']:
                     self.assertContains(page,retained)
                 self.assertNotContains(page,prep.title)
-                self.assertEqual(set(page.context['form'].fields),{'request_id','lesson_date','start_time','duration_minutes','topic'})
+                self.assertEqual(set(page.context['form'].fields),{'request_id','lesson_date','start_time','duration_minutes','location','class_name','topic'})
                 self.assertContains(page,'action="/prepare/new/"')
                 self.assertContains(page,'method="post"')
                 self.assertContains(page,'name="csrfmiddlewaretoken"')
@@ -121,6 +121,23 @@ class InitialLessonFormTests(TransactionTestCase):
         self.assertEqual(prep.lecture_context,context)
         self.assertEqual(turn.assistant_text,'## 강의안\n보존할 합성 답변')
 
+    def test_location_class(self):
+        from .credentials import save_key
+        save_key(self.user, 'sk-' + 'x'*48)
+        page = self.client.get('/prepare/new/')
+        for key in ('location','class_name'):
+            self.assertContains(page, f'name="{key}"')
+        with patch('deploy.native_runner.generate',return_value={'text':'강의안'}) as ai:
+            response = self.client.post('/prepare/new/',self.payload(location=' 천안복지관 ',class_name='월요 초급반'))
+            self.assertEqual(response.status_code,302)
+            detail = self.client.get(response.url)
+            prep = Preparation.objects.get(user=self.user)
+            for key,value in [('location','천안복지관'),('class_name','월요 초급반')]:
+                self.assertEqual(prep.lecture_context[key],value)
+                self.assertContains(detail,value)
+                self.assertIn(value,ai.call_args.args[1][-1]['content'])
+            self.assertEqual(ai.call_count,1)
+
     def test_missing_conditions_does_not_create_conversation(self):
         response = self.client.post('/prepare/new/', {})
         self.assertEqual(response.status_code, 200)
@@ -177,6 +194,46 @@ class InitialLessonFormTests(TransactionTestCase):
         self.assertContains(response, payload['topic'])
         self.assertFalse(Preparation.objects.filter(user=self.user).exists())
 
+    def test_start_time_picker_has_half_hour_options_from_nine_to_twenty(self):
+        from datetime import time
+        from django import forms
+        from .lesson_forms import InitialLessonForm
+        field = InitialLessonForm().fields['start_time']
+        self.assertIsInstance(field.widget, forms.Select)
+        expected = [('', '시작 시간을 선택하세요')] + [
+            (f'{minute//60:02d}:{minute%60:02d}', f'{minute//60}:{minute%60:02d}')
+            for minute in range(9*60, 20*60+1, 30)
+        ]
+        self.assertEqual(list(field.choices), expected)
+        self.assertIsNone(InitialLessonForm().initial.get('start_time'))
+        for value, label in expected[1:]:
+            with self.subTest(value=value):
+                form = InitialLessonForm(self.payload(start_time=value))
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data['start_time'], time.fromisoformat(value))
+                self.assertEqual(form.lecture_context()['starts_at'], f'2026-12-09T{value}:00+09:00')
+        page = self.client.get('/prepare/new/')
+        self.assertContains(page, '<select name="start_time"')
+        self.assertNotContains(page, 'type="time"')
+        self.assertContains(page, '>9:00</option>')
+        self.assertContains(page, '>20:00</option>')
+
+    def test_start_time_outside_picker_cannot_create_or_dispatch(self):
+        for value in ['', '08:30', '20:30', '09:15', '20:00:01', 'not-a-time']:
+            with self.subTest(value=value), patch('deploy.native_runner.generate') as generate:
+                page = self.client.post('/prepare/new/', self.payload(start_time=value))
+                self.assertEqual(page.status_code, 200)
+                self.assertIn('start_time', page.context['form'].errors)
+                generate.assert_not_called()
+        self.assertFalse(Preparation.objects.filter(user=self.user).exists())
+
+    def test_picker_retains_selected_time_when_another_field_is_invalid(self):
+        with patch('deploy.native_runner.generate') as generate:
+            page = self.client.post('/prepare/new/', self.payload(start_time='09:30', topic=''))
+            self.assertEqual(page.status_code, 200)
+            self.assertIn('value="09:30" selected', str(page.context['form']['start_time']))
+            generate.assert_not_called()
+
     def test_picker_uses_korean_current_date_including_year_rollover(self):
         from datetime import datetime, timezone
         from .lesson_forms import InitialLessonForm
@@ -185,4 +242,4 @@ class InitialLessonFormTests(TransactionTestCase):
         self.assertEqual(form.initial['lesson_date'].isoformat(), '2027-01-01')
         self.assertNotIn('timezone', form.fields)
         self.assertEqual(form.fields['lesson_date'].widget.input_type, 'date')
-        self.assertEqual(form.fields['start_time'].widget.input_type, 'time')
+        self.assertEqual(form.fields['start_time'].widget.input_type, 'select')

@@ -19,3 +19,11 @@ ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 DEFAULT_FROM_EMAIL = "auth@example.test"
 AUTH_MAIL_READY = True
+SENIOR_NATIVE_SESSIONS = False  # Native rollout is explicit in the dedicated tests.
+
+# Candidate UI uses disposable templates/assets, never the live service files.
+if os.environ.get('SENIOR_UI_CANDIDATE'):
+    import copy
+    BASE_DIR = Path(os.environ['SENIOR_UI_CANDIDATE']).resolve()
+    TEMPLATES = copy.deepcopy(TEMPLATES)
+    TEMPLATES[0]['DIRS'] = [BASE_DIR / 'web/templates']

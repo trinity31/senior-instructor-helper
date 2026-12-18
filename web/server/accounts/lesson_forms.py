@@ -1,5 +1,5 @@
 """Explicit first-lesson inputs; Korean service timezone is server-owned."""
-from datetime import datetime
+from datetime import datetime, time
 import json
 import uuid
 from zoneinfo import ZoneInfo
@@ -12,9 +12,20 @@ KOREA = ZoneInfo('Asia/Seoul')
 class InitialLessonForm(forms.Form):
     request_id = forms.UUIDField(widget=forms.HiddenInput)
     lesson_date = forms.DateField(label='강의 날짜', input_formats=['%Y-%m-%d'], widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
-    start_time = forms.TimeField(label='시작 시각', input_formats=['%H:%M'], widget=forms.TimeInput(format='%H:%M', attrs={'type': 'time'}))
+    start_time = forms.TypedChoiceField(
+        label='시작 시각', coerce=time.fromisoformat,
+        choices=[('', '시작 시간을 선택하세요')] + [
+            (f'{minute//60:02d}:{minute%60:02d}', f'{minute//60}:{minute%60:02d}')
+            for minute in range(9*60, 20*60+1, 30)
+        ],
+        error_messages={'invalid_choice': '오전 9시부터 오후 8시까지 30분 간격으로 선택해 주세요.'},
+    )
     duration_minutes = forms.IntegerField(label='소요 시간(분)', min_value=1, max_value=1440,
                        widget=forms.NumberInput(attrs={'placeholder': '예: 60', 'inputmode': 'numeric'}))
+    location = forms.CharField(label='장소 (선택)', required=False, max_length=80,
+            widget=forms.TextInput(attrs={'placeholder': '예: 천안복지관'}))
+    class_name = forms.CharField(label='반 (선택)', required=False, max_length=80,
+            widget=forms.TextInput(attrs={'placeholder': '예: 월요 초급반'}))
     topic = forms.CharField(label='강의 주제', max_length=1000, widget=forms.Textarea(attrs={
             'rows': 3, 'class': 'chat-input', 'placeholder': '예: 유튜브 채널 만들고 영상 올리기'}))
 
@@ -27,7 +38,8 @@ class InitialLessonForm(forms.Form):
         values = self.cleaned_data
         starts_at = datetime.combine(values['lesson_date'], values['start_time'], tzinfo=KOREA)
         return {'starts_at': starts_at.isoformat(), 'timezone': 'Asia/Seoul',
-                'duration_minutes': values['duration_minutes'], 'topic': values['topic']}
+                'duration_minutes': values['duration_minutes'], 'topic': values['topic'],
+                **{k: values[k] for k in ('location', 'class_name') if values[k]}}
 
 
 def initial_lesson_message(context):

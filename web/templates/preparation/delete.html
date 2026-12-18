@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}준비 대화 삭제 · 시니어 강사{% endblock %}
+{% block content %}
+<section aria-labelledby="delete-title">
+<h1 id="delete-title">준비 대화 삭제</h1>
+{% if preparation.deleted_at %}<p class="notice">삭제가 접수되어 자료 접근이 차단됐습니다. 삭제 마무리가 필요합니다.</p>{% else %}<h2>{{ preparation.title }}</h2>{% endif %}
+<p>이 대화, 강의안 확정본, 연결된 그림 실습지와 이미지·실습지 확정본·공유 링크 및 사용자 보관 폴더의 복사본을 함께 삭제합니다. 복구할 수 없습니다.</p>
+<p>다른 준비 대화, 별도로 만든 실습지와 등록 API 키는 유지됩니다. 운영 백업의 즉시 삭제나 저장 장치의 완전한 소거를 뜻하지는 않습니다.</p>
+<p>이 강의와 연결된 수업 복기도 함께 삭제됩니다.</p>
+<ul aria-label="삭제되는 연결 자료"><li>강의안 확정본: {{ counts.lessons }}개</li><li>그림 실습지: {{ counts.worksheets }}개</li><li>이미지: {{ counts.images }}개</li><li>실습지 확정본: {{ counts.versions }}개</li><li>공유 링크: {{ counts.shares }}개</li></ul>
+{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+{% if counts.running %}<p class="notice">AI 응답을 준비 중입니다. 완료 후 이 화면을 새로 열어 삭제해 주세요.</p>{% endif %}
+<form method="post">{% csrf_token %}
+<label><input type="checkbox" name="confirm_delete" value="yes" required> 연결 자료도 함께 삭제됨을 확인했습니다.</label>
+<button type="submit"{% if counts.running %} disabled{% endif %}>{% if preparation.deleted_at %}삭제 마무리{% else %}영구 삭제{% endif %}</button>
+</form>
+<a href="{% url 'member_preparations' %}">취소 · 목록으로</a>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}다른 반으로 복사{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'member_preparation' preparation.pk %}">원래 강의로 돌아가기</a>
+<h1>다른 반으로 복사</h1>
+<p>{{ preparation.title }} · {{ label }}</p>
+<p>새 반과 일정(한국 시간)을 입력하세요. 강의안 본문만 복사하며 원본은 바뀌지 않습니다. 본문 속 날짜와 반 이름은 복사 후 직접 수정해 주세요.</p>
+{% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
+{% if form %}
+<form class="lesson-setup-form" method="post">
+  {% csrf_token %}{{ form.as_p }}
+  <button type="submit">복사하고 직접 편집</button>
+</form>
+{% endif %}
+{% endblock %}
