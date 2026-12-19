@@ -1,7 +1,7 @@
 /* Only active drawing surfaces capture touch. Navigation retains pan/pinch. */
 .drawing-tools{position:sticky;top:6px;z-index:6;display:flex;flex-wrap:wrap;gap:5px;padding:6px;background:var(--paper);border:1px solid var(--line);margin-bottom:8px}
 .drawing-tools button{width:auto;min-height:44px;padding:6px 9px;font-size:14px;margin:0}
-.drawing-tools button[aria-pressed=true]{background:var(--green);color:var(--paper)}
+.drawing-tools button[aria-pressed=true]{background:var(--green);color:var(--on-green)}
 .edit-step .image-stage[data-draw-mode=ellipse],.edit-step .image-stage[data-draw-mode=pen]{touch-action:none}
 .edit-step .image-stage[data-draw-mode=scroll],.edit-step .image-stage[data-draw-mode=target]{touch-action:pan-y pinch-zoom}
 .edit-step .image-stage[data-draw-mode=scroll]{cursor:grab}
@@ -31,13 +31,32 @@
  body.worksheet-presenting .worksheet-step-text{grid-column:2;grid-row:1;max-height:100%}
 }
 @media print{.worksheet-zoom{display:none!important}}
-.worksheet-viewer-controls button.secondary:hover,.worksheet-viewer-controls button.secondary[aria-pressed=true]{background:var(--green);color:var(--paper)}
+.worksheet-viewer-controls button.secondary:hover,.worksheet-viewer-controls button.secondary[aria-pressed=true]{background:var(--green);color:var(--on-green)}
 .worksheet-viewer-controls{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:18px 0;padding:12px;border:1px solid var(--line);border-radius:var(--corner);background:var(--surface);box-shadow:none}.worksheet-viewer-controls button{width:auto;font-size:16px;min-height:44px;padding:8px 14px}.worksheet-viewer-controls label{display:flex;align-items:center;gap:8px;margin:0;font-size:16px}.worksheet-viewer-controls select{width:auto;max-width:130px;font-size:16px;padding:8px}.worksheet-viewer-controls strong{min-width:62px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}.worksheet-document{scroll-margin-top:150px;touch-action:pan-y pinch-zoom}.worksheet-document:focus-visible{outline:2px solid var(--green);outline-offset:4px}
 @media print{.worksheet-document .worksheet-page-step[hidden]{display:block!important}}
 main.worksheet-page{max-width:1120px}.worksheet-page>.card{padding:0}.worksheet-page h1{font-size:30px;line-height:1.5}.worksheet-page input,.worksheet-page textarea{max-width:100%;font:inherit;color:var(--ink)}.worksheet-page textarea{width:100%;min-height:140px;border:1px solid var(--input-line);border-radius:var(--corner);padding:14px;resize:vertical}.worksheet-page [hidden]{display:none!important}
 .upload-box{padding:20px;border:1px dashed var(--line);border-radius:var(--corner);background:var(--surface);margin:24px 0}.upload-box input[type=file]{background:var(--paper);max-width:100%;font-size:16px}.worksheet-actions{display:flex;gap:12px;flex-wrap:wrap}.worksheet-actions button{flex:1}.edit-step{border:1px solid var(--line);border-radius:var(--corner);padding:22px;margin:28px 0;background:var(--paper);min-width:0}.step-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}.step-toolbar>div{display:flex;gap:8px;flex-wrap:wrap}.step-toolbar button{font-size:14px;min-height:44px;padding:8px 12px}.step-grid{display:grid;grid-template-columns:minmax(180px,360px) minmax(0,1fr);gap:28px;align-items:start;min-width:0}.step-grid>div{min-width:0}.image-stage{position:relative;margin:0 auto;max-width:100%;outline:1px solid var(--line);background:var(--surface);overflow:hidden}.image-stage img{display:block;width:100%;height:auto;max-width:100%;user-select:none}.edit-step .image-stage{cursor:crosshair}.image-stage:focus-visible{outline:3px solid var(--green)}.marker-layer{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}.marker-layer[hidden]{display:none}.marker-size{display:block;width:100%;min-height:40px}.clear-marker{font-size:15px;min-height:42px;padding:8px 14px}.step-fields>label{margin:0 0 22px}.step-fields input{width:100%}#worksheet-status{font-size:16px;min-height:28px;font-weight:650;color:var(--green)}.large-caption{white-space:pre-wrap;font-size:20px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere;margin:24px 0 8px}.worksheet-document-title{margin-top:28px!important}.worksheet-page-step{border-top:2px solid var(--line);padding:24px 0 32px;margin:28px 0;break-inside:avoid}.worksheet-page-step h2{font-size:28px;line-height:1.6;margin:0 0 22px;word-break:keep-all}.preview-image{width:100%;max-width:400px}.approval-summary{padding:18px 20px;border:1px solid var(--line);border-radius:var(--corner);background:var(--selected);margin:24px 0}button:disabled{opacity:.6;cursor:wait}
 .step-fields input.step-heading{font-size:24px;line-height:1.6;font-weight:700}.step-fields textarea.step-caption{font-size:18px;line-height:1.7}
 @media(max-width:650px){.worksheet-page>.card{padding:0}.worksheet-page h1{font-size:26px}.step-grid{grid-template-columns:minmax(0,1fr);gap:24px}.edit-step{padding:16px}.worksheet-actions{flex-direction:column}.step-toolbar{gap:12px}.step-toolbar>div{gap:6px}.step-toolbar button{font-size:14px;padding:8px 10px}.worksheet-page-step h2{font-size:26px}.large-caption{font-size:20px}}
-@media print{body,.worksheet-page>.card{background:var(--on-green)!important}header,.footnote,.worksheet-screen-only{display:none!important}main.worksheet-page{max-width:none;margin:0;padding:0}.worksheet-page>.card{border:0;border-radius:0;padding:0;box-shadow:none}.worksheet-page-step{break-inside:avoid;break-after:page;border-top:0;margin:0;padding:10mm 0}.worksheet-page-step:last-child{break-after:auto}.preview-image{max-width:80mm}.large-caption{font-size:14pt}.worksheet-page-step h2{font-size:22pt}.worksheet-document-title{font-size:24pt}}
+@media print{body,.worksheet-page>.card{background:var(--white)!important}header,.footnote,.worksheet-screen-only{display:none!important}main.worksheet-page{max-width:none;margin:0;padding:0}.worksheet-page>.card{border:0;border-radius:0;padding:0;box-shadow:none}.worksheet-page-step{break-inside:avoid;break-after:page;border-top:0;margin:0;padding:10mm 0}.worksheet-page-step:last-child{break-after:auto}.preview-image{max-width:80mm}.large-caption{font-size:14pt}.worksheet-page-step h2{font-size:22pt}.worksheet-document-title{font-size:24pt}}
 
 .marker-circle,.drawing-ellipse,.drawing-pen{stroke:var(--redpen)}
+
+/* Edit-only polish: keep the upload affordance and drawing controls in flow. */
+.worksheet-editor-page :is(button,.button){border-radius:12px}
+.worksheet-editor-page .worksheet-reflection{margin-bottom:24px}
+.workspace-shell main.worksheet-editor-page .upload-box{padding-bottom:10px}
+.workspace-shell .worksheet-editor-page .upload-box input#screenshots{
+  background:transparent;border:0;padding:0;box-shadow:none;min-height:44px;
+}
+.worksheet-editor-page .upload-box input[type=file]::file-selector-button{
+  border:1px solid var(--input-line);border-radius:12px;background:var(--paper);
+  color:var(--ink);font:inherit;padding:6px 12px;min-height:44px;margin-inline-end:8px;cursor:pointer;
+}
+.worksheet-editor-page .upload-box input[type=file]::file-selector-button:hover{
+  background:var(--selected);color:var(--green);
+}
+.worksheet-editor-page .upload-order{margin:12px 0 4px}
+.worksheet-editor-page .upload-limits{margin:0}
+.worksheet-editor-page .drawing-tools{background:transparent;border:0;padding:0}
+.worksheet-editor-page .worksheet-ai-guide{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:8px;font-size:14px;text-underline-offset:3px}

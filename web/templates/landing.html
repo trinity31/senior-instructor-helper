@@ -2,23 +2,23 @@
 {% comment %}디자인 기준: docs/DESIGN-SYSTEM.md. CSP(script-src 'none', style-src 'self') 때문에 랜딩에는 JS·인라인 style이 없습니다. 탭은 라디오+CSS.{% endcomment %}
 <main id="main">
 {% if not auth_mail_ready and email_verification_required %}<p class="wrap notice" role="status">메일 발송을 사용할 수 없습니다. 회원가입 및 비밀번호 재설정은 잠시 후 다시 시도해 주세요.</p>{% endif %}
-<div class="wrap hero">
+<div class="wrap hero juice-hero">
   <div>
     <h1>다음 스마트폰 수업,<br><span class="pen">한 건씩<svg class="pen-mark" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M22 46 C 16 20, 72 8, 120 9 C 170 10, 196 26, 190 46 C 184 68, 128 76, 86 73 C 40 70, 8 60, 14 38 C 17 28, 32 20, 52 16"/></svg></span> 차근차근.</h1>
-    <p class="lead">가르칠 주제를 정하면 공식 자료를 확인하고, 수강생이 직접 따라 할 수 있는 <mark class="hl">강의안</mark>을 함께 만듭니다.</p>
+    <p class="lead">가르칠 주제를 정하면 공식 자료를 확인하고, 수강생이 직접 따라 할 수 있는 <mark class="hl">강의안과 그림 실습지</mark>를 함께 만듭니다.</p>
     <div class="actions"><a class="btn landing-start" href="{% url 'account_signup' %}">이메일로 시작하기 <span aria-hidden="true">→</span></a><a class="textlink" href="#sample">수업 자료 예시</a></div>
     <dl class="supplies"><dt>준비물</dt><dd><ul><li>이메일 주소</li><li>본인의 OpenAI API 키 — 가입 후 등록하면 AI로 강의를 준비할 수 있습니다.</li></ul></dd></dl>
   </div>
   <section class="sample" id="sample" aria-labelledby="sampletitle">
     <h2 class="sr" id="sampletitle">준비한 수업은 이렇게 보입니다</h2>
     <fieldset class="sample-choice"><legend class="sr">자료 예시 선택</legend>
-      <input type="radio" id="tab-plan" name="sample" checked><input type="radio" id="tab-sheet" name="sample">
-      <div class="tabs"><label for="tab-plan">강의안</label><label for="tab-sheet">그림 실습지</label></div>
+      <input type="radio" id="tab-plan" name="sample" checked><input type="radio" id="tab-sheet" name="sample"><input type="radio" id="tab-prep" name="sample">
+      <div class="tabs"><label for="tab-plan">강의안</label><label for="tab-sheet">그림 실습지</label><label for="tab-prep">준비물</label></div>
       <div class="stack">
         <article class="sheet" id="plan" aria-label="강의안 예시">
           <p class="sheet-kicker"><span>강사용 강의안</span><span>50분</span></p>
           <h3>카카오톡으로 사진 보내기</h3>
-          <dl class="sheet-meta"><div><dt>목표</dt><dd>갤러리에서 사진을 골라 대화방에 보내요.</dd></div></dl>
+          <dl class="sheet-meta"><div><dt>목표</dt><dd>갤러리에서 사진을 골라 대화방에 보내요.</dd></div><div><dt>대상</dt><dd>스마트폰 입문 수강생</dd></div></dl>
           <ol class="plan">
             <li><span class="min">10분</span><span>공식 앱 찾기와 화면 익히기</span></li>
             <li><span class="min">15분</span><span>사진 한 장 보내는 모습 시연</span></li>
@@ -36,6 +36,11 @@
           </div>
           <p class="caption">설명용 그림입니다. 실제 앱 화면 캡처가 아닙니다.</p>
         </article>
+        <article class="sheet" id="prep" aria-label="준비물 예시">
+          <p class="sheet-kicker"><span>수업 전 확인</span></p>
+          <h3>카카오톡으로 사진 보내기</h3>
+          <dl class="sheet-meta"><div><dt>앱</dt><dd>실습에 사용할 스마트폰에서 카카오톡을 열어 봅니다.</dd></div><div><dt>사진</dt><dd>개인정보가 없는 연습용 사진을 한 장 준비합니다.</dd></div><div><dt>대화방</dt><dd>사진을 보낼 연습용 대화방을 정합니다.</dd></div></dl>
+        </article>
       </div>
     </fieldset>
   </section>
@@ -48,5 +53,5 @@
     <li><span class="n" aria-hidden="true">3</span><div><h3>강의안과 그림 실습지 준비</h3><p>강의안을 편집하고 그림 실습지를 만듭니다.</p></div><p class="out"><b>남는 것</b>강사용 강의안, 학습자용 그림 실습지</p></li>
   </ol>
 </div></section>
-<footer class="wrap footer"><strong>수업공방</strong>{% if not user.is_authenticated %}<a class="textlink" href="{% url 'account_login' %}">로그인</a>{% endif %}</footer>
+<footer class="wrap footer juice-footer"><div><span>© 수업공방</span>{% if not user.is_authenticated %}<a class="textlink" href="{% url 'account_login' %}">로그인</a>{% endif %}</div><strong class="footer-wordmark" aria-hidden="true">수업공방</strong></footer>
 </main>{% endblock %}

@@ -8,7 +8,7 @@
 {% else %}
 <p class="eyebrow">APPROVED LESSON · V{{ approval.version }}</p>
 <h1>{{ approval.snapshot.title }}</h1>
-<div class="approval-summary" role="status"><strong>최종 승인 완료 · 확정본 v{{ approval.version }}</strong><p>{{ approval.approved_at|date:'Y년 m월 d일 H:i' }} · 한국 표준시<br>승인한 시점의 답변을 별도로 보존했습니다. 이후 대화에서 수정해도 이 확정본은 바뀌지 않습니다.</p></div>
+<div class="approval-summary" role="status"><strong>수업에 사용할 강의안을 저장했어요</strong><p>{{ approval.approved_at|date:'Y년 m월 d일 H:i' }} · 한국 표준시<br>승인한 시점의 답변을 별도로 보존했습니다. 이후 대화에서 수정해도 이 확정본은 바뀌지 않습니다.</p></div>
 <div class="form-links"><a class="list-return" href="{% url 'member_preparations' %}"><span aria-hidden="true">←</span> 수업 목록</a></div>
 <p class="muted">사용자가 검토·승인한 자료입니다. 자동 시간 검증·PDF 생성은 아직 제공하지 않습니다.</p>
 {% if approval.source_revision_id %}<p class="message-meta">강사 수정본 · 수정본 {{ approval.snapshot.human_source.revision_version }}</p>{% endif %}

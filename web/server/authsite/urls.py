@@ -4,6 +4,7 @@ from web.server.accounts import worksheet_views, manual_views
 from web.server.accounts.reflections import reflections
 from web.server.accounts.preparation_copy import copy_lesson
 urlpatterns = [
+    path("display-theme/", views.display_theme, name="display_theme"),
     path('prepare/<uuid:preparation_id>/copy/', copy_lesson, name='member_preparation_copy'),
     path('prepare/<uuid:prep_id>/reflections/', reflections, name='lesson_notes'),
     path('worksheets/<uuid:sheet_id>/reflections/', reflections, name='sheet_notes'),

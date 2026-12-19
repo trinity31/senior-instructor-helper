@@ -1,0 +1,11 @@
+{% with theme=request.COOKIES.gongbang_theme %}
+<details class="theme-picker">
+  <summary aria-label="화면 테마" title="화면 테마"><span aria-hidden="true">◐</span></summary>
+  <form method="post" action="{% url 'display_theme' %}" aria-label="화면 테마 선택">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="theme" value="light" aria-pressed="{% if theme == 'light' %}true{% else %}false{% endif %}">밝게</button>
+    <button type="submit" name="theme" value="dark" aria-pressed="{% if theme == 'dark' %}true{% else %}false{% endif %}">어둡게</button>
+    <button type="submit" name="theme" value="system" aria-pressed="{% if theme == 'light' or theme == 'dark' %}false{% else %}true{% endif %}">기기 설정 따르기</button>
+  </form>
+</details>
+{% endwith %}

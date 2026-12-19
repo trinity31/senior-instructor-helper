@@ -34,7 +34,7 @@ main.conversation-page{max-width:1040px}
 .message-label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted);line-height:1.5}
 .chat-message--user .message-label{justify-content:flex-end}
 .assistant-badge{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:var(--corner);background:var(--selected);color:var(--green);font-size:11px;font-weight:800;flex-shrink:0}
-.message-bubble{min-width:0;margin:0;padding:20px 24px;background:var(--surface);border:0;border-radius:var(--corner);box-shadow:none;font-size:17px;line-height:1.85;overflow-wrap:anywhere;word-break:normal}
+.message-bubble{min-width:0;margin:0;padding:20px 24px;background:var(--surface);border:0;border-radius:var(--corner);box-shadow:none;font-size:18px;line-height:1.85;overflow-wrap:anywhere;word-break:normal}
 .chat-message--user .message-bubble{background:var(--green);color:var(--paper);border-color:var(--green);border-radius:var(--corner);padding:16px 22px}
 .message-meta{margin:0 4px;color:var(--muted);font-size:14px;line-height:1.7}
 .markdown-content>:first-child{margin-top:0}
@@ -85,10 +85,40 @@ main.conversation-page{max-width:1040px}
  .conversation-page>.card{padding:0}
  .conversation-page h1{font-size:25px}
  .chat-message--user{max-width:90%}
- .message-bubble{font-size:17px;padding:18px 16px;line-height:1.85}
+ .message-bubble{font-size:18px;padding:18px 16px;line-height:1.85}
  .chat-message--user .message-bubble{padding:14px 16px}
  .markdown-content h2{font-size:1.23em}
  .markdown-content pre{font-size:14px;padding:14px}
  .markdown-table th,.markdown-table td{padding:9px 11px}
  .message-meta{font-size:14px}
 }
+
+
+/* Lesson preparation detail: separate sections with spacing, not extra rules. */
+.workspace-shell .conversation-page>.card:has(>.conversation-heading){
+ display:grid;gap:var(--space-6);min-width:0;
+}
+.workspace-shell .conversation-page>.card:has(>.conversation-heading)>:where(.conversation-heading,.conversation-tools,.notice,.form-links,.interview-chat,.errorlist,form,p,#preparation-turns){margin:0;min-width:0}
+.workspace-shell .conversation-page #response-status:empty{position:absolute}
+.workspace-shell .conversation-page #preparation-turns>.conversation-turn:last-of-type{margin-bottom:0}
+.workspace-shell .conversation-page .conversation-tools{align-items:center;gap:var(--space-3)}
+.workspace-shell .conversation-page :is(.conversation-tools .button,.worksheet-launch button,.approval-form button,.chat-composer button,#interview button):not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;text-align:center;
+}
+.workspace-shell .conversation-page .chat-composer{border-top:0;padding-top:0;display:grid;gap:var(--space-3)}
+.workspace-shell .conversation-page .chat-composer>p,
+.workspace-shell .conversation-page .chat-composer>button{margin-block:0}
+.workspace-shell .conversation-page #preparation-turns .markdown-content h2:not(.learner-worksheet>h2){border-bottom:0;padding-bottom:0}
+.workspace-shell #interview{margin:0;display:grid;gap:var(--space-3)}
+.workspace-shell #interview .interview-actions{margin:0;gap:var(--space-3)}
+.workspace-shell #interview .interview-composer{gap:var(--space-3);align-items:stretch}
+.workspace-shell #interview :is(label,#interview-hint){margin:0}
+@media(max-width:460px){
+ .workspace-shell #interview .interview-composer{flex-direction:column}
+ .workspace-shell #interview button[value=answer]{align-self:flex-end}
+}
+
+/* Use the same paper rules on real sources and the conversation composer. */
+.workspace-shell .conversation-page details.notice summary{color:var(--ink);font-weight:500}
+.workspace-shell .interview-chat .message-label{font-weight:500}
+.workspace-shell .interview-chat .chat-message--assistant .message-bubble{font-size:clamp(18px,2vw,23px);line-height:1.55}

@@ -20,7 +20,8 @@ class NavigationUXTests(TestCase):
             self.assertContains(listing,f'href="/worksheets/{sheet.pk}/edit/"')
             self.assertContains(listing,'class="resource-chevron" aria-hidden="true">&gt;</span>')
             self.assertContains(listing,'href="/worksheets/new/"',count=1)
-            self.assertNotContains(listing,'<form')
+            main = listing.content.decode().split('<main', 1)[1].split('</main>', 1)[0]
+            self.assertNotIn('<form', main)
             self.assertNotContains(listing,'name="title"')
             self.assertNotContains(listing,'다른 회원 자료')
             new=self.client.get('/worksheets/new/')

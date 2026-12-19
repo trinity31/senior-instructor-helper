@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.conf import settings
 from django.db.models import Exists, OuterRef, Q
-from django.http import FileResponse, HttpResponseNotAllowed
+from django.http import FileResponse, HttpResponseBadRequest, HttpResponseNotAllowed
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 
 def auth_css(request):
@@ -32,6 +34,25 @@ def product_css(request):
     if request.method not in ('GET', 'HEAD'):
         return HttpResponseNotAllowed(['GET', 'HEAD'])
     return FileResponse((settings.BASE_DIR / 'web/static/product.css').open('rb'), content_type='text/css')
+
+@require_POST
+@login_required
+def display_theme(request):
+    theme = request.POST.get('theme')
+    if theme not in ('light', 'dark', 'system'):
+        return HttpResponseBadRequest('지원하지 않는 화면 테마입니다.')
+    target = request.POST.get('next', '')
+    if (not target.startswith('/') or target.startswith('//') or '\\' in target or
+            not url_has_allowed_host_and_scheme(target, allowed_hosts=set(), require_https=request.is_secure())):
+        target = None
+    response = redirect(target or 'home')
+    if theme == 'system':
+        response.delete_cookie('gongbang_theme', path='/', samesite='Lax')
+    else:
+        response.set_cookie('gongbang_theme', theme, max_age=365 * 24 * 60 * 60,
+                            path='/', secure=request.is_secure(), httponly=True, samesite='Lax')
+    return response
+
 
 def landing(request):
     return render(request, "landing.html")

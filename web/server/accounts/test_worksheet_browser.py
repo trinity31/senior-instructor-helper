@@ -326,16 +326,14 @@ class WorksheetBrowserTests(LiveServerTestCase):
                 page=await self.open_editor(browser)
                 await page.locator('#screenshots').set_input_files(str(self.images[0]))
                 await expect(page.locator('#worksheet-status')).to_contain_text('1장 업로드 완료')
-                disclosure=page.locator('.ai-rewrite + p')
-                await expect(disclosure).to_contain_text('Cloudflare AI Gateway')
-                await expect(disclosure).to_contain_text('요청·응답 내용은 운영자의 게이트웨이에 기록됩니다')
-                await expect(disclosure).to_be_visible()
-                retry=page.locator('.help-disclosure')
-                await expect(retry.locator('p')).to_be_hidden()
-                await retry.locator('summary').click()
-                await expect(retry.locator('p')).to_be_visible()
-                await expect(retry).to_contain_text('같은 문장')
-                await expect(retry).to_contain_text('페이지를 새로 열면')
+                await expect(page.locator('.ai-rewrite')).to_contain_text('API 사용료 발생', timeout=1500)
+                await expect(page.locator('.step-fields')).not_to_contain_text('Cloudflare AI Gateway')
+                async with page.expect_popup() as popup:
+                    await page.get_by_role('link', name='AI 사용 안내', exact=True).click()
+                guide = (await popup.value).locator('#worksheet-ai-use')
+                for phrase in ('Cloudflare AI Gateway', '요청·응답', '같은 문장', '페이지를 새로 열면'):
+                    await expect(guide).to_contain_text(phrase)
+                await expect(guide).to_be_visible()
             finally:
                 await browser.close()
 

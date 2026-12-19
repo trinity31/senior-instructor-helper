@@ -164,7 +164,9 @@ def main():
             page.set_viewport_size({'width': 390, 'height': 844})
             page.locator('[name=message]').fill('')
             page.get_by_role('button', name='최종 승인', exact=True).click()
-            expect(page.locator('.approval-summary')).to_contain_text('최종 승인 완료 · 확정본 v1')
+            expect(page.locator('.approval-summary')).to_contain_text('수업에 사용할 강의안을 저장했어요')
+            page.locator('.approval-history summary').click()
+            expect(page.locator('.approval-history').get_by_text('확정본 v1', exact=True)).to_be_visible()
             approval_url = page.url
             page.screenshot(path=str(OUT/'approved-v1-mobile.png'), full_page=True)
             fixtures.submit(verify_approval_and_add_draft, own_id).result(timeout=10)

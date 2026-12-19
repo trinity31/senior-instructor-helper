@@ -1,25 +1,101 @@
 /* 수업공방: shared visual tokens. */
 :root{
-  --bg:#f6f3ec;          /* DS paper: 페이지 바탕 */
-  --paper:#fffdf8;       /* DS sheet: 시트·카드 면 */
-  --ink:#1b1d1a;         /* DS ink */
-  --muted:#565951;       /* DS ink-muted */
-  --line:#d8d2c3;        /* DS rule: 괘선 */
+  --bg:#f0eeea;          /* DS paper: 페이지 바탕 */
+  --paper:#faf8f5;       /* DS sheet: 시트·카드 면 */
+  --ink:#20211e;         /* DS ink */
+  --muted:#5f605a;       /* DS ink-muted */
+  --line:#d8d8d2;        /* DS rule: 괘선 */
   --rule-strong:#1b1d1a; /* 표·목록 맨 윗줄 2px */
-  --green:#1f5a3f;       /* 브랜드: 주요 버튼, 분(分) 숫자 */
+  --green:#264c38;       /* 브랜드: 주요 버튼, 분(分) 숫자 */
   --on-green:#fff;
   --soft:#e2eadf;        /* DS green-tint: 일러스트 면 전용 */
-  --redpen:#c23d1a;      /* 빨간펜 동그라미 전용 */
-  --highlight:#f3dc7a;   /* 형광펜 띠 */
+  --redpen:#c0472e;      /* 빨간펜 동그라미 전용 */
+  --highlight:#e8e542;   /* 형광펜 띠 */
   --warm:#f7eacf;        /* 안내 상자(.notice, .warm) */
   --sheet-offset:3px 3px 0 var(--line);
+  --focus:var(--ink);
+  --white:#fff;
+  --button-height:52px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-8:32px;
+  --space-12:48px;
+  --space-20:80px;
+  --figure:500 15px/1.5 var(--mono);
   --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","AppleMyungjo","Batang",serif;
-  --sans:"Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Noto Sans CJK KR",monospace;
+  --sans:"IBM Plex Sans KR","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
   --input-rule:#928a78;
   --error-ink:#8b2922;
   --error-paper:#f8e9e5;
-  --corner:4px;
+  --corner:6px;
+  --rail-paper:#eeede8;
+  --display-weight:400;
+  --display-tracking:-.045em;
   --space-3:12px;
   --space-4:16px;
   --space-6:24px;
+}
+
+/* Explicit choice wins over device appearance; print stays light. */
+@media screen and (prefers-color-scheme: dark){
+  :root:not([data-theme]){
+    color-scheme:dark;
+    --bg:#171815;
+    --paper:#20221e;
+    --ink:#efece3;
+    --muted:#a9aa9f;
+    --line:#3a3c36;
+    --rule-strong:var(--ink);
+    --green:#8cc5a4;
+    --on-green:#10241a;
+    --soft:#2a3a31;
+    --redpen:#ff8a65;
+    --highlight:#6b5a17;
+    --sheet-offset:3px 3px 0 #0c0d0b;
+    --warm:#3c3422;
+    --input-rule:#898b7f;
+    --error-ink:#ffc1b7;
+    --error-paper:#472623;
+  }
+}
+
+@media screen{
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#171815;
+    --paper:#20221e;
+    --ink:#efece3;
+    --muted:#a9aa9f;
+    --line:#3a3c36;
+    --rule-strong:var(--ink);
+    --green:#8cc5a4;
+    --on-green:#10241a;
+    --soft:#2a3a31;
+    --redpen:#ff8a65;
+    --highlight:#6b5a17;
+    --sheet-offset:3px 3px 0 #0c0d0b;
+    --warm:#3c3422;
+    --input-rule:#898b7f;
+    --error-ink:#ffc1b7;
+    --error-paper:#472623;
+  }
+  :root[data-theme="light"]{color-scheme:light}
+}
+
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme]){--rail-paper:var(--bg)}}
+@media screen{:root[data-theme="dark"]{--rail-paper:var(--bg)}}
+
+/* Compact appearance setting, next to My Account. */
+.theme-picker{position:relative;flex:none;font-family:var(--sans)}
+.theme-picker summary{display:grid;place-items:center;list-style:none;cursor:pointer;width:44px;height:44px;color:var(--ink);border-radius:var(--corner);font-size:18px;line-height:1}
+.theme-picker summary::-webkit-details-marker{display:none}
+.theme-picker summary:hover,.theme-picker[open] summary{background:var(--paper)}
+.theme-picker :is(summary,button):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.theme-picker form{position:absolute;z-index:40;top:100%;right:0;display:grid;gap:2px;min-width:156px;margin:0;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:var(--corner);box-shadow:var(--sheet-offset)}
+.theme-picker form button{display:block;width:100%;min-height:44px;margin:0;padding:6px 12px;border:0;border-radius:var(--corner);background:transparent;color:var(--ink);text-align:left;white-space:nowrap;font:500 14px/1.4 var(--sans)}
+.theme-picker form button:hover,.theme-picker form button[aria-pressed="true"]{background:var(--green);color:var(--on-green)}
+@media(max-width:370px){
+ .header .wrap:has(.theme-picker){flex-wrap:wrap;padding-block:4px}
+ .header nav:has(>.theme-picker){width:100%;justify-content:space-between}
 }
